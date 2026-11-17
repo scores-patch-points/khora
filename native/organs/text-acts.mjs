@@ -130,11 +130,14 @@ export function borrowedRolesOf(rows, tree, acts, mentions, mentionAt, actAt) {
   });
 }
 
-/** negOf(rows, tree, head, roles, mentions) -> { polarity: [rows], pronType: [rows] }: counts of the parser's negative features, nothing judged */
+/** negOf(rows, tree, head, roles, mentions) -> { polarity: [rows], pronType: [rows] }: counts of the parser's negative features, nothing judged (pronType: own mention fillers, their determiners, and the head's own children that carry PronType=Neg) */
 export function negOf(rows, tree, head, roles, mentions) {
   const neg = (i, k) => featMap(rows[i].feats)[k] === "Neg";
   const polarity = [head, ...tree.children[head]].filter((i) => neg(i, "Polarity")).sort((a, b) => a - b);
   const pt = new Set();
+  // an adverb of the head that carries PronType=Neg ("never", "nowhere") negates the act as a word does that carries
+  // Polarity=Neg; without it "never hit" against "hit" has no negation in either count
+  for (const i of tree.children[head]) if (neg(i, "PronType")) pt.add(i);
   for (const r of roles) {
     if (r.borrowed !== null && r.borrowed !== undefined) continue;
     const mm = r.filler?.m;

@@ -134,6 +134,12 @@ test("neg: Polarity=Neg on the head and its children; PronType=Neg on own mentio
   assert.deepEqual(r.acts[1].neg.pronType, []);                                 // the borrowed subject is not its own filler
   assert.equal(r.acts[1].roles[0].borrowed, "conj");
   assert.deepEqual(negOf(polar, treeOf(polar), 3, [], []), { polarity: [2], pronType: [] });
+  // an adverb of the head with PronType=Neg ("never") counts for the head's act, once, and not for a borrowing conjunct
+  const adv = sent(0, [["He", "PRON", 3, "nsubj", "PronType=Prs"], ["never", "ADV", 3, "advmod", "PronType=Neg"], ["went", "VERB", 0, "root"], ["and", "CCONJ", 5, "cc"], ["stayed", "VERB", 3, "conj"]]);
+  assert.deepEqual(A(adv).acts[0].neg, { polarity: [], pronType: [1] });
+  assert.deepEqual(A(adv).acts[1].neg, { polarity: [], pronType: [] });
+  const both = sent(0, [["Nobody", "PRON", 4, "nsubj", "PronType=Neg"], ["ever", "ADV", 4, "advmod", "PronType=Neg"], ["did", "AUX", 4, "aux"], ["go", "VERB", 0, "root"]]);
+  assert.deepEqual(A(both).acts[0].neg, { polarity: [], pronType: [0, 1] });
 });
 
 test("embedded chains end root or unattached, listing only act heads between", () => {
