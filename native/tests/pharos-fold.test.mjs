@@ -7,14 +7,15 @@
 //     rows were CHANGED in the log follows the log, not the text (a name the rows no longer tag as a name is no being).
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 const PRI = process.env.KHORA_PRIORS_DIR ?? path.join(os.homedir(), "Documents", "janus", "priors"); const HAVE = fs.existsSync(PRI) && fs.readdirSync(PRI).some((f) => f.startsWith("ud-parser-eng-")); if (HAVE) process.env.KHORA_PRIORS_DIR ??= PRI;
-const PH = [process.env.PHAROS_HOME, path.resolve(new URL("../../../pharos", import.meta.url).pathname)].filter(Boolean).map((p) => path.join(p, "lib", "pharos.mjs")).find((f) => fs.existsSync(f)); const OK = HAVE && !!PH;
+const PH = [process.env.PHAROS_HOME, path.resolve(new URL("../../../pharos", import.meta.url).pathname)].filter(Boolean).map((p) => path.join(p, "lib", "pharos.mjs")).find((f) => fs.existsSync(f)); const OK = HAVE && !!PH && typeof (await import(PH)).latestOf === "function";   // the fold asks pharos latestOf: with an older pharos these skip
 const T = "Anna Petrova walked to the market on Monday. She bought bread there, and Boris met her at the gate.\n\nThe market was crowded. It closed at noon, and Petrova went home with her bread. Maria Silva saw Boris, and he waved.";
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "pharos-fold-"));
 test("1-3. the fold leaves text-referents from the log, reuses its trace, and binds by the presence rung", { skip: !OK }, async () => {
   const { writeReading, sha16 } = await import("../the-fold/pharos-reading.mjs"); const { writeFoldReferents, foldReferents } = await import("../the-fold/pharos-fold.mjs"); const P = await import(PH);
   const dir = tmp(); const w = await writeReading(T, { language: "eng", log: "t", dir });
-  assert.deepEqual(await writeFoldReferents({ log: "t", dir }), { texts: 1, written: 1, reused: 0, gaps: [] });
-  assert.deepEqual(await writeFoldReferents({ log: "t", dir }), { texts: 1, written: 0, reused: 1, gaps: [] });
+  const pick = ({ texts, written, reused, gaps }) => ({ texts, written, reused, gaps });
+  assert.deepEqual(pick(await writeFoldReferents({ log: "t", dir })), { texts: 1, written: 1, reused: 0, gaps: [] });
+  assert.deepEqual(pick(await writeFoldReferents({ log: "t", dir })), { texts: 1, written: 0, reused: 1, gaps: [] });
   const h = P.open("t", { dir, writer: "reader" }), e = P.fold(h, { kind: "text-referents" }).entries.at(-1);
   assert.equal(e.addr, `referents:${sha16(T)}`); assert.equal(e.cell, "INS·Figure"); assert.deepEqual([...e.of].sort(), [w.text, w.reading, w.cuts].sort());
   const anna = e.body.referents.find((r) => r.face === "Anna Petrova"); assert.ok(anna && anna.spans.length === 2, "Petrova is Anna Petrova");
@@ -31,10 +32,37 @@ test("1-3. the fold leaves text-referents from the log, reuses its trace, and bi
 });
 test("4-5. no rows is a typed gap; the fold follows the log's rows, not the text", { skip: !OK }, async () => {
   const { writeReading, sha16 } = await import("../the-fold/pharos-reading.mjs"); const { writeFoldReferents } = await import("../the-fold/pharos-fold.mjs"); const P = await import(PH);
-  const d1 = tmp(), h1 = P.open("t", { dir: d1, writer: "khora" }); P.weave(h1, { cell: "DEF·Figure", kind: "kind", addr: "kind:text", body: { name: "text", cell: "INS·Ground", why: "a text" } }); P.weave(h1, { cell: "INS·Ground", kind: "text", addr: `text:${sha16(T)}`, body: { text: T, language: "eng" } });
+  const d1 = tmp(), h1 = P.open("t", { dir: d1, writer: "khora" }); for (const [k, c] of [["text", "INS·Ground"], ["text-reading", "INS·Figure"], ["text-cuts", "SEG·Figure"]]) P.weave(h1, { cell: "DEF·Figure", kind: "kind", addr: `kind:${k}`, body: { name: k, cell: c, schema: { latest: "descent" } } }); P.weave(h1, { cell: "INS·Ground", kind: "text", addr: `text:${sha16(T)}`, body: { text: T, language: "eng" } });
   const r1 = await writeFoldReferents({ log: "t", dir: d1 }); assert.equal(r1.written, 0); assert.deepEqual(r1.gaps, [{ text: sha16(T), gap: "no_rows" }]);
   const d2 = tmp(); await writeReading(T, { language: "eng", log: "t", dir: d2 }); const h2 = P.open("t", { dir: d2, writer: "other" }), rd = P.fold(h2, { kind: "text-reading" }).entries.at(-1);
   P.weave(h2, { cell: "INS·Figure", kind: "text-reading", addr: rd.addr, body: { rows: rd.body.rows.map((r) => (r.form === "Boris" ? { ...r, upos: "NOUN" } : r)) }, of: rd.of });   // a later entry at the address: the rows no longer tag Boris as a name
   await writeFoldReferents({ log: "t", dir: d2 }); const e = P.fold(h2, { kind: "text-referents" }).entries.at(-1);
   assert.equal(e.body.referents.some((r) => r.face === "Boris"), false, "Boris is still in the text but not a name in the log's rows: the fold must not find him");
+});
+
+// (6) BACKWARD, ONE TEXT: in a binary log of many texts, folding the text written last touches a small share of the log's bytes, and the answer is the same entry the
+//     whole-log fold writes; (7) the kind's rule is asked, not assumed: a log whose text-reading kind never declared what latest means is the typed gap no_latest_rule;
+//     (8) two writers who each wrote rows for one text without seeing the other leave a contested address: the fold refuses to pick.
+test("6-8. one text is asked backward and touches little; no declared rule and rival heads are typed gaps", { skip: !OK }, async () => {
+  const { writeReading, sha16 } = await import("../the-fold/pharos-reading.mjs"); const { writeFoldReferents } = await import("../the-fold/pharos-fold.mjs"); const P = await import(PH);
+  const was = process.env.PHAROS_FORMAT; process.env.PHAROS_FORMAT = "phb";
+  try {
+    const dir = tmp(), texts = Array.from({ length: 24 }, (_, i) => `${T} Report ${i} was filed by Clara Jensen. She signed it.`);
+    for (const x of texts) await writeReading(x, { language: "eng", log: "t", dir });
+    const one = await writeFoldReferents({ log: "t", dir, only: [sha16(texts.at(-1))] });
+    assert.equal(one.written, 1); assert.ok(one.touched / one.total < 0.5, `asked one text and read ${(100 * one.touched / one.total).toFixed(1)}% of the bytes its four questions could have read`);
+    const h = P.open("t", { dir, writer: "reader" }), e1 = P.latestOf(h, { kind: "text-referents", addr: `referents:${sha16(texts.at(-1))}` }).entries[0];
+    const all = await writeFoldReferents({ log: "t", dir }); assert.equal(all.written, 23); assert.equal(all.reused, 1);
+    assert.equal(P.latestOf(h, { kind: "text-referents", addr: `referents:${sha16(texts.at(-1))}` }).entries[0].id, e1.id, "the batch reused the trace the one-text ask left");
+    // (7)
+    const d7 = tmp(), h7 = P.open("t", { dir: d7, writer: "khora" }); P.weave(h7, { cell: "DEF·Figure", kind: "kind", addr: "kind:text", body: { name: "text", cell: "INS·Ground", schema: { latest: "descent" } } }); P.weave(h7, { cell: "DEF·Figure", kind: "kind", addr: "kind:text-reading", body: { name: "text-reading", cell: "INS·Figure" } });
+    P.weave(h7, { cell: "INS·Ground", kind: "text", addr: `text:${sha16(T)}`, body: { text: T, language: "eng" } });
+    assert.deepEqual((await writeFoldReferents({ log: "t", dir: d7, only: [sha16(T)] })).gaps, [{ text: sha16(T), gap: "no_latest_rule", of: "reading" }]);
+    // (8)
+    const d8 = tmp(); await writeReading(T, { language: "eng", log: "t", dir: d8 }); const fork = (w) => { const d = tmp(); fs.cpSync(d8, d, { recursive: true }); return P.open("t", { dir: d, writer: w, frame: false }); };
+    const base = P.open("t", { dir: d8, writer: "khora" }), rd = P.latestOf(base, { kind: "text-reading", addr: `reading:${sha16(T)}` }).entries[0], FA = fork("fa"), FB = fork("fb");
+    P.weave(FA, { cell: "INS·Figure", kind: "text-reading", addr: rd.addr, body: { rows: rd.body.rows.slice(0, -1) }, of: rd.of }); P.weave(FB, { cell: "INS·Figure", kind: "text-reading", addr: rd.addr, body: { rows: rd.body.rows.slice(0, -2) }, of: rd.of });
+    P.merge(base, FA); P.merge(base, FB);
+    const g = (await writeFoldReferents({ log: "t", dir: d8, only: [sha16(T)] })).gaps; assert.equal(g.length, 1); assert.equal(g[0].gap, "contested"); assert.equal(g[0].of, "reading"); assert.equal(g[0].heads.length, 2);
+  } finally { if (was === undefined) delete process.env.PHAROS_FORMAT; else process.env.PHAROS_FORMAT = was; }
 });

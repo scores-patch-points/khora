@@ -20,7 +20,7 @@ import { priorsHome } from "./prior-source.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const sha16 = (s) => crypto.createHash("sha256").update(String(s), "utf8").digest("hex").slice(0, 16);
 const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v));   // pharos stores bodies with sorted keys
-export const TEXT_KIND = "text", READING_KIND = "text-reading", REFERENTS_KIND = "text-referents", CUTS_KIND = "text-cuts";
+export const TEXT_KIND = "text", READING_KIND = "text-reading", REFERENTS_KIND = "text-referents", CUTS_KIND = "text-cuts", LATEST = "descent";
 const MODELS = new Map();
 /** the parser (and tokenizer) prior for a language, from the prior door's home; a typed gap when absent */
 export async function grammarFor(code = "eng") {
@@ -60,7 +60,9 @@ export async function writeReading(text, { language = "eng", log = process.env.P
   const lib = pharosLib(); if (!lib) return { gap: "no_pharos", why: "pharos was not found (set PHAROS_HOME); khora writes readings only into the pharos" };
   const g = await grammarFor(language); if (g.gap) return g;
   const P = await import(pathToFileURL(lib).href), h = P.open(log, { writer, ...(dir ? { dir } : {}) });
-  const declare = (kind, cell, why) => { if (!(P.fold(h, { kind: "kind" }).entries ?? []).some((e) => e.body?.name === kind)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${kind}`, body: { name: kind, cell, why } }); };
+  // WHAT COUNTS AS LATEST (2026-11-28; pharos latestOf): each kind says it in its own declaration. These are woven with a causal frontier, so the latest is the head by DESCENT: a re-read that follows an earlier one supersedes it, and two
+  // writers who wrote without seeing each other are a contested address, never silently one. A kind already declared without the rule gets a later declaration that says it (the schema is entries; the newest stands).
+  const declare = (kind, cell, why) => { const have = (P.fold(h, { kind: "kind" }).entries ?? []).filter((e) => e.body?.name === kind); if (!have.some((e) => e.body?.schema?.latest === LATEST)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${kind}`, body: { name: kind, cell, why, schema: { latest: LATEST } } }); };
   declare(TEXT_KIND, "INS·Ground", "a text, whole, as read"); declare(CUTS_KIND, "SEG·Figure", "the sentence cut offsets of the reader's tokenizer: an observation, not a definition of a sentence"); declare(READING_KIND, "INS·Figure", "the reader's dependency rows for a text: sentence, token, lemma, part of speech, features, head, relation");
   const addrT = `text:${sha16(text)}`, addrR = `reading:${sha16(text)}`, rows = readingRows(g, text), out = { written: [], skipped: [], rows: rows.length };
   const put = (kind, cell, addr, body, of = [], basis = undefined) => { const have = (P.fold(h, { kind, addr }).entries ?? []).find((e) => canon(e.body) === canon(body)); if (have) { out.skipped.push(kind); return have; } const e = P.weave(h, { cell, kind, addr, body, of, ...(basis ? { basis } : {}) }); out.written.push(kind); return e; };
