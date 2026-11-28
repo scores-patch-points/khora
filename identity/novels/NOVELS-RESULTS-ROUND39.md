@@ -44,3 +44,39 @@ as built is not evidence.
 Falsifier of the next attempt: the same count on GUM documents not used for this, with the share of pronouns whose gold entity is
 among the candidates reported first; a change to the choice is not tested until that share is above the fold's own right rate
 by a margin the run can show.
+
+# ADDENDUM-1 — a measurement bug in the "ceiling", found the same day (2026-11-28)
+
+**What was wrong.** The figure "gold entity among the candidates" (77.6% dev, 64.1% test) and the sentence "for 36% of pronouns the
+right referent is not among those listed" were computed from the fold's referent list. A common noun met once is a candidate for
+the weighing but is not in that list unless it is chosen, so its mentions were not counted, and the ceiling was too low.
+`weigh-arm.mjs` now records every candidate's own mentions in its trace (`candidateSpans`), and `round39-pronoun-count.mjs` and
+`round39-ceiling.mjs` read those.
+
+**Corrected (UD English GUM, one run each, exploratory; the arm and the test file are the ones above):**
+
+| | DEV | TEST (reused) |
+|---|---|---|
+| he/she pronouns with a gold mention | 277 | 295 |
+| gold entity among the candidates, before | 215 (77.6%) | 189 (64.1%) |
+| gold entity among the candidates, corrected | 220 (79.4%) | 213 (72.2%) |
+| the weighing right | 159 | 157 |
+| the fold's guess right | 135 | 155 |
+
+**What stands and what does not.** H1, H2, H3 and the control are unaffected: they count the CHOSEN referent, and a chosen noun is
+added to the list with its mentions. What is withdrawn is the reading "more than a third of these pronouns cannot be answered by
+any choice": it is 28% on test (82 of 295) and 21% on dev. The second cause stated above (common nouns admitted as candidates
+let in more wrong than right) rests on the chosen-referent counts and stands.
+
+**Where the pronouns with no right candidate go (test, 82; classes from the reader's rows, gold read only to classify):**
+45 have a he/she pronoun as the entity's nearest earlier mention and that pronoun's referent is not a candidate (a pronoun chain
+that never reached a name); 27 of the 82 have no earlier mention the fold admitted at all (the entity first appears as a phrase
+such as "this guy in his fifties" or "the younger John Edleston"); 6 have no earlier mention; the rest lie 3 to 15 sentences back,
+beyond janus's window of 2.
+
+**What it leaves, and the order I would take it in.** Of the 213 pronouns whose right referent IS listed, 157 are chosen right, so
+56 are chosen wrong with the right one on the table (a choice problem); 82 cannot be right (a listing problem: khora admits too few
+referents, mostly a pronoun that opens a chain with no name before it, and singly mentioned person phrases). The listing problem is
+khora's row and must be fixed there; no weighing in penelope's row can answer a pronoun whose referent was never listed.
+Falsifier for a listing change: the share of he/she pronouns whose gold entity is among the candidates, on GUM documents not used
+here, rises above 72.2% with the choice unchanged.

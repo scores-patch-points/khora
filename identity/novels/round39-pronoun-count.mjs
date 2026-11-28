@@ -15,7 +15,7 @@ for (const doc of docs) { const offs = []; let o = 0; for (const s of doc.sents)
   const foldAt = new Map(base.guess.map((x) => [x.at[0], x.ref])), per = {}; let first = null;
   for (const [name, layers] of Object.entries(ARMS)) { const body = structuredClone(base), trace = []; weighPronouns({ text, rows, body, layers, trace }); per[name] = { body, trace }; first ??= trace; }
   for (const t0 of first) { const ge = gold.get(`${t0.at}:${t0.end}`); if (ge == null) continue; T.pronouns++; const fr = foldAt.get(t0.at) ?? null, fOk = fr != null && entOf(base, fr) === ge; if (fr != null) T.fold.answered++; if (fOk) T.fold.right++;
-    for (const name of Object.keys(ARMS)) { const { body, trace } = per[name], t = trace.find((x) => x.at === t0.at), S = A[name]; if (!t) continue; if (t.candidates.some((r) => entOf(body, r) === ge)) S.inCands++;
+    for (const name of Object.keys(ARMS)) { const { body, trace } = per[name], t = trace.find((x) => x.at === t0.at), S = A[name]; if (!t) continue; if (t.candidates.some((r) => (t.candidateSpans?.[r] ?? []).some(([a, b]) => (gold.get(`${a}:${b}`) ?? gold.get(`:${b}`)) === ge))) S.inCands++;
       if (t.top == null) { if (fOk) S.worse++; continue; } S.answered++; const ok = entOf(body, t.top) === ge; if (ok) S.right++; const v = t.verdict === "stands-alone" ? S.alone : S.among; v[0]++; if (ok) v[1]++; if (!base.referents.find((r) => r.ref === t.top && !r.kind)) { S.toNominal[0]++; if (ok) S.toNominal[1]++; } if (ok && !fOk) S.better++; if (!ok && fOk) S.worse++; } } }
 const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)}%` : "n/a");
 console.log(JSON.stringify({ documents: docs.length, he_she_pronouns_with_gold: T.pronouns }));

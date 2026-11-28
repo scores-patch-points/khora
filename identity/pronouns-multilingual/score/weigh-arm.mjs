@@ -28,6 +28,7 @@ export function weighPronouns({ text, rows, body, language = "eng", layers = nul
   let np = new Set(); try { const nf = O.namePersonhood(language); if (typeof nf === "function") np = new Set(nf({ text, cast }) ?? []); } catch { np = new Set(); }
   const nominal = nominalsFromRows(rows, { rule: "head", compounds: true }), isName = new Set(names.map((r) => r.ref));
   const beings = [...names.filter((r) => !np.has(r.ref)).flatMap((r) => r.spans.map(([at, end]) => ({ being: r.ref, at, end }))), ...nominal.mentions.map((m) => ({ being: m.being, at: m.at, end: m.end }))];
+  const spansOf = (ref) => beings.filter((b) => b.being === ref).map((b) => [b.at, b.end]);   // every mention of a candidate, names and nouns alike (a noun met once is a candidate though it is not listed in body.referents)
   const ev = J.bindingsOf(rows, beings, { window: 2, kinds: ["pronoun"], slots: true }), taken = new Map(), guess = new Map((body.guess ?? []).map((g) => [g.at[0], g])), byRef = new Map(body.referents.map((r) => [r.ref, r]));
   for (const x of ev.anaphors) { const a = x.anaphor; if (!(a.gender === "Masc" || a.gender === "Fem") || a.person !== "3") continue; stats.pronouns++;
     const C = new Map();
@@ -44,7 +45,7 @@ export function weighPronouns({ text, rows, body, language = "eng", layers = nul
         else if (ON.has("hyper") && HYPER && lemma in HYPER.words) { const says = HYPER.words[lemma], [of, right] = says ? HYPER.measured.says_person : HYPER.measured.says_not; c.layers.push({ ...PW.layerFromRate({ giver: "person-kind-hyper", says: true, right, of }), says, weight: says ? Math.log((right + 1) / (of + 2)) : Math.log(1 - (right + 1) / (of + 2)) }); }
         else c.layers.push(PW.layerFromCounts({ giver: "person-kind-base", yes: TOT[0], no: TOT[1] })); } }
     const w = PW.weigh({ pronoun: { form: a.form, at: [a.at, a.end] }, candidates: cs }), d = PW.decide(w); stats.fallen += w.fallen.length;
-    trace?.push({ at: a.at, end: a.end, form: a.form, top: w.top, verdict: d.verdict, candidates: cs.map((c) => c.ref), fallen: w.fallen.map((f) => f.ref), weight: w.confidence });
+    trace?.push({ at: a.at, end: a.end, form: a.form, top: w.top, verdict: d.verdict, candidates: cs.map((c) => c.ref), candidateSpans: Object.fromEntries(cs.map((c) => [c.ref, spansOf(c.ref)])), fallen: w.fallen.map((f) => f.ref), weight: w.confidence });
     if (w.top == null) { stats.none++; continue; }
     stats.answered++; if (d.verdict === "stands-alone") stats.alone++; else stats.among++; const was = guess.get(a.at)?.ref ?? null; if (was !== w.top) stats.changed++; if (!isName.has(w.top)) stats.toNominal++;
     guess.set(a.at, { at: [a.at, a.end], ref: w.top, confident: d.verdict === "stands-alone", verdict: d.verdict, standing: d.standing }); taken.set(`${a.s}:${a.id}`, w.top);
