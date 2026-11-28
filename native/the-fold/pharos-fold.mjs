@@ -14,7 +14,8 @@
 // pass over an unchanged log costs a lookup. A language with no pronoun register, or no rows in the log, is a typed gap in the result.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { pathToFileURL, fileURLToPath } from "node:url";
 import { beingsFromRows, speakersFromRows, nominalsFromRows, neuterFromRows } from "./fold-coref.mjs"; import { canonicalReaderOptions } from "./read-process.mjs"; import { resolvePronounsByPresence } from "../adapters/text/pronouns.js";
-import { TEXT_KIND, READING_KIND, CUTS_KIND, REFERENTS_KIND, LATEST } from "./pharos-reading.mjs";
+import { TEXT_KIND, READING_KIND, CUTS_KIND, REFERENTS_KIND, LATEST, sha16, grammarFor, readingRows, cutsOf } from "./pharos-reading.mjs"; import { packRows, unpackRows, PACK_SCHEMA } from "./reading-pack.mjs";
+export const MARKS_KIND = "text-marks";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const pharosLib = () => [process.env.PHAROS_HOME, path.join(ROOT, "..", "pharos"), path.join(ROOT, "pharos"), path.join(os.homedir(), "Documents", "pharos")].filter(Boolean).map((p) => path.join(path.resolve(p), "lib", "pharos.mjs")).find((f) => fs.existsSync(f));
 const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v));
@@ -48,21 +49,47 @@ export function foldReferents({ text, rows, cuts, language = "eng", kinds = null
   return { body: out };
 }
 
+/** writeMarks(text, { language, log, dir, writer, source }) -> { marks: id, sha, rows, bytes, written } | { gap, why }
+ *  THE ENCODING AS ONE SMALL ENTRY (PREREG-ROUND34 ADDENDUM-1). Where pharos-reading.mjs writeReading leaves the text and its rows as JSON
+ *  (three entries, about 100 bytes of log for a character of text), this leaves the rows PACKED as a blob (reading-pack.mjs: labels, heads,
+ *  addresses; not the text) and one entry that names it:
+ *    text-marks  INS·Figure  addr marks:<sha16(text)>  body { source, language, parser, rows, cuts, blob, bytes, pack }   latest by descent
+ *  The text is not written: `source` says where it lives (a document address); a fold that needs a form opens the text there. */
+export async function writeMarks(text, { language = "eng", log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", source = null } = {}) {
+  const lib = pharosLib(); if (!lib) return { gap: "no_pharos", why: "pharos was not found (set PHAROS_HOME)" };
+  const g = await grammarFor(language); if (g.gap) return g;
+  const P = await import(pathToFileURL(lib).href), h = P.open(log, { writer, ...(dir ? { dir } : {}) });
+  if (typeof P.latestOf !== "function") return { gap: "pharos_without_latest", why: "this pharos has no latestOf; update the pharos checkout" };
+  if (P.latestRuleOf(h, MARKS_KIND).rule !== LATEST) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${MARKS_KIND}`, body: { name: MARKS_KIND, cell: "INS·Figure", why: "the codec's rows for a text, packed with their addresses and without the text: nominations by the UD parser prior, not definitions", schema: { latest: LATEST } } });
+  const sha = sha16(text), rows = readingRows(g, text), pack = packRows(rows), blob = P.putBlob(h, pack);
+  const body = { source: source ?? `text:${sha}`, language, parser: g.prior, rows: rows.length, cuts: cutsOf(g, text), blob, bytes: pack.length, pack: PACK_SCHEMA };
+  const prev = P.latestOf(h, { kind: MARKS_KIND, addr: `marks:${sha}` }); if (!prev.gap && !prev.contested && prev.entries[0] && canon(prev.entries[0].body) === canon(body)) return { marks: prev.entries[0].id, sha, rows: rows.length, bytes: pack.length, written: false };
+  const e = P.weave(h, { cell: "INS·Figure", kind: MARKS_KIND, addr: `marks:${sha}`, body, basis: { door: "the-fold/pharos-reading.mjs#readingRows, packed by reading-pack.mjs (the encoding only: no cast, no binding)", nominated: g.prior } });
+  return { marks: e.id, sha, rows: rows.length, bytes: pack.length, written: true };
+}
+
 /** writeFoldReferents({ log, dir, writer, language, only }) -> { texts, written, reused, gaps: [{ text, gap }], touched, total } | { gap, why }
  *  BACKWARD, ONE TEXT AT A TIME. For each text asked for (`only`: its sha16s; absent: every text address in the log) the three entries it
  *  needs and its own earlier trace are each asked of the log by pharos latestOf: the LATEST DEFINITION of that one address, read backward
  *  under the rule the kind declares (descent: stop on proof). The risk of that read is reading more than was needed, never a wrong entry.
  *  A kind that has not said what latest means, or an address with two rival heads, is a typed gap (no_latest_rule, contested), not a pick. */
-export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", language = null, only = null, kinds = null } = {}) {
+export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", language = null, only = null, kinds = null, textOf = null } = {}) {
   const lib = pharosLib(); if (!lib) return { gap: "no_pharos", why: "pharos was not found (set PHAROS_HOME); the fold reads and writes only the pharos" };
   const P = await import(pathToFileURL(lib).href), h = P.open(log, { writer, ...(dir ? { dir } : {}) });
   if (typeof P.latestOf !== "function") return { gap: "pharos_without_latest", why: "this pharos has no latestOf (the kind's declared rule for what counts as latest); update the pharos checkout" };
   if (P.latestRuleOf(h, REFERENTS_KIND).rule !== LATEST) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${REFERENTS_KIND}`, body: { name: REFERENTS_KIND, cell: "INS·Figure", why: "the reader's referents for a text: each with its face and the spans of every mention, pronouns bound by presence", schema: { latest: LATEST } } });
-  const shas = only ?? [...new Set((P.fold(h, { kind: TEXT_KIND }).entries ?? []).map((e) => e.addr.slice(TEXT_KIND.length + 1)))];   // with no `only` the addresses are listed forward (a batch); each is still answered backward
+  const shas = only ?? [...new Set([...(P.fold(h, { kind: TEXT_KIND }).entries ?? []).map((e) => e.addr.slice(TEXT_KIND.length + 1)), ...(P.fold(h, { kind: MARKS_KIND }).entries ?? []).map((e) => e.addr.slice("marks:".length))])];   // with no `only` the addresses are listed forward (a batch); each is still answered backward
   const out = { texts: 0, written: 0, reused: 0, gaps: [], touched: 0, total: 0 };
   const ask = (kind, addr) => { const r = P.latestOf(h, { kind, addr }); out.touched += r.touched ?? 0; out.total += r.total ?? 0; if (r.gap) return { gap: r.gap }; if (r.contested) return { gap: "contested", heads: r.entries.map((e) => e.id) }; return { entry: r.entries[0] ?? null }; };
   for (const sha of shas) {
     out.texts++;
+    // THE PACKED PATH: a text whose encoding is a text-marks entry (writeMarks). Its rows come from the blob, opened against the text the caller's `textOf(sha, marksEntry)` gives (the text is not in the log); one question for the marks, one for the earlier trace.
+    if (typeof textOf === "function") { const mk = ask(MARKS_KIND, `marks:${sha}`);
+      if (!mk.gap && mk.entry) { const prev = ask(REFERENTS_KIND, `referents:${sha}`); if (prev.gap) { out.gaps.push({ text: sha, gap: prev.gap, of: "referents" }); continue; }
+        const text = textOf(sha, mk.entry), pack = P.getBlob(h, mk.entry.body.blob); if (typeof text !== "string" || !pack) { out.gaps.push({ text: sha, gap: typeof text !== "string" ? "no_text_at_source" : "blob_missing" }); continue; }
+        const r = foldReferents({ text, rows: [...unpackRows(pack, text)], cuts: mk.entry.body.cuts, language: language ?? mk.entry.body.language ?? "eng", kinds }); if (r.gap) { out.gaps.push({ text: sha, gap: r.gap }); continue; }
+        if (prev.entry && canon(prev.entry.body) === canon(r.body)) { out.reused++; continue; }
+        P.weave(h, { cell: "INS·Figure", kind: REFERENTS_KIND, addr: `referents:${sha}`, body: r.body, of: [mk.entry.id], basis: { by: "khora.fold", note: "folded from the latest text-marks entry at this address (pharos latestOf, by descent), cited in `of`, opened against the text at its source; no reader ran" } }); out.written++; continue; } }
     const t = ask(TEXT_KIND, `text:${sha}`), rd = ask(READING_KIND, `reading:${sha}`), ct = ask(CUTS_KIND, `cuts:${sha}`), prev = ask(REFERENTS_KIND, `referents:${sha}`);
     const bad = [["text", t], ["reading", rd], ["cuts", ct], ["referents", prev]].find(([, x]) => x.gap); if (bad) { out.gaps.push({ text: sha, gap: bad[1].gap, of: bad[0], ...(bad[1].heads ? { heads: bad[1].heads } : {}) }); continue; }
     if (!t.entry) { out.gaps.push({ text: sha, gap: "no_text" }); continue; }

@@ -66,3 +66,21 @@ test("6-8. one text is asked backward and touches little; no declared rule and r
     const g = (await writeFoldReferents({ log: "t", dir: d8, only: [sha16(T)] })).gaps; assert.equal(g.length, 1); assert.equal(g[0].gap, "contested"); assert.equal(g[0].of, "reading"); assert.equal(g[0].heads.length, 2);
   } finally { if (was === undefined) delete process.env.PHAROS_FORMAT; else process.env.PHAROS_FORMAT = was; }
 });
+
+// (9) THE PACKED PATH leaves the same referents as the JSON path: writeMarks + writeFoldReferents({ textOf }) writes a text-referents body equal to the one folded from text, cuts and text-reading; the log holds no text
+//     (no word of it), and a text whose source cannot be opened is the typed gap no_text_at_source.
+test("9. the packed path: the same referents, no text in the log, a missing source is a typed gap", { skip: !OK }, async () => {
+  const { writeReading, sha16 } = await import("../the-fold/pharos-reading.mjs"); const { writeFoldReferents, writeMarks } = await import("../the-fold/pharos-fold.mjs"); const P = await import(PH);
+  const kinds = { speakers: true, nominals: "head", neuter: { window: 2 } }, T2 = T + " I saw the market, and it was busy. You saw the market too.";
+  const dj = tmp(); await writeReading(T2, { language: "eng", log: "t", dir: dj }); await writeFoldReferents({ log: "t", dir: dj, kinds });
+  const was = process.env.PHAROS_FORMAT; process.env.PHAROS_FORMAT = "phb";
+  try {
+    const dp = tmp(), m = await writeMarks(T2, { language: "eng", log: "t", dir: dp, source: "doc:test" }); assert.equal(m.written, true); assert.equal((await writeMarks(T2, { language: "eng", log: "t", dir: dp, source: "doc:test" })).written, false, "the same marks are not written twice");
+    assert.deepEqual((await writeFoldReferents({ log: "t", dir: dp, only: [sha16(T2)], textOf: () => null, kinds })).gaps, [{ text: sha16(T2), gap: "no_text_at_source" }]);
+    const r = await writeFoldReferents({ log: "t", dir: dp, only: [sha16(T2)], textOf: () => T2, kinds }); assert.equal(r.written, 1);
+    const hj = P.open("t", { dir: dj, writer: "r" }), hp = P.open("t", { dir: dp, writer: "r" }), a = `referents:${sha16(T2)}`;
+    assert.deepEqual(P.latestOf(hp, { kind: "text-referents", addr: a }).entries[0].body, P.latestOf(hj, { kind: "text-referents", addr: a }).entries[0].body);
+    const bytes = Buffer.concat(fs.readdirSync(dp).map((f) => fs.readFileSync(path.join(dp, f)))).toString("latin1"); for (const w of ["crowded", "walked", "bought"]) assert.equal(bytes.includes(w), false, `the packed log spells "${w}"`);
+    assert.equal((await writeFoldReferents({ log: "t", dir: dp, only: [sha16(T2)], textOf: () => T2, kinds })).reused, 1);
+  } finally { if (was === undefined) delete process.env.PHAROS_FORMAT; else process.env.PHAROS_FORMAT = was; }
+});

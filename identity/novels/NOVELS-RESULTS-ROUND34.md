@@ -46,3 +46,25 @@ official score on unseen documents from 27.6 to 46.1. Precision falls (MUC 74.6 
 - The trail must be as cheap as the fold: packed marks in a binary log, read by latestOf (round 33 addendum 2 measured the early stop
   on a binary log), and the canonical readers (janus, penelope) reading the packed kind.
 - Nothing here is in the canonical read. Putting it there is a reading change: measure, then re-record the baseline.
+
+# ADDENDUM-1 — the same fold through a binary log of packed marks (one run on each file, 2026-11-28)
+
+Addendum PREREG-ROUND34-KINDS-ADDENDUM-1.md (stamped; hashes in FREEZE-ROUND34-ADDENDUM-1.md). Scorer lines:
+`identity/pronouns-multilingual/score/out/round34-packed-fresh/` and `…-test/`.
+
+| | FRESH (190,598 characters) | REUSED (143,216 characters) |
+|---|---|---|
+| the read arm (round 34) | 20.1 s | 18.1 s |
+| the trail, JSON kinds (round 34): first pass, second pass | 23.8 s, 4.4 s | 16.2 s, 2.9 s |
+| **the trail, packed marks in a binary log: first pass, second pass** | **7.2 s, 3.0 s** | **6.4 s, 1.9 s** |
+| the log's bytes: JSON kinds, packed | 5,811,378; 836,542 (4.4 a character) | 4,315,504; 619,631 (4.3 a character) |
+| CoNLL of trail-full from the packed log | 46.05 | 48.08 |
+
+- **A1 (the same reading): HOLDS.** The system file written from the packed binary log is byte-identical to round 34's on both files.
+- **A2 (cheaper than the read): HOLDS.** 7.2 s against 20.1 s on FRESH (2.8 times faster), 6.4 s against 18.1 s on REUSED, the codec's
+  load included; the read's seconds are round 34's, from the same machine an hour earlier, not re-measured beside this run.
+- The second pass wrote nothing on both files. The backward questions touched 89% of what they could have read on the first pass (the
+  question "is there an earlier trace?" has no answer yet, and absence is proven only by reading to the start) and 62% on the second.
+
+So, on unseen documents, the fold through the pharos is both the better reading (46.05 against 27.62) and the cheaper one (7.2 s
+against 20.1 s), and what it leaves in the log is 4.4 bytes for a character of text, none of it the text.
