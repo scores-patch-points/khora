@@ -22,7 +22,19 @@ const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && ty
 
 /** foldReferents({ text, rows, cuts, language }) -> { body } | { gap, why }: pure; one text's text-referents body from its three entries' bodies. */
 // `kinds` (PREREG-ROUND34): which kinds of referent the fold nominates beyond names and he/she. Absent, the body is what it was (names, the presence rung): { speakers: true, nominals: "strict" | "definite" | "head", neuter: { window } }.
-export function foldReferents({ text, rows, cuts, language = "eng", kinds = null }) {
+// AN ID BELONGS TO THE WHOLE THAT MINTED IT (2026-11-28). The fold names a referent by a hash of its words (ref:name:<hash>, ref:nominal:<hash>, ref:speaker). Inside one text that is a sound local key. Carried out of the text
+// unchanged it would say that every "John Smith", every "report" and every speaker in every document is one being: a corpus-level judgement made by nobody. So a referent's id is SCOPED to its text: ref:<scope>:name:<hash>, where
+// the scope is the text's own address (its sha16). What two texts share is then only the KEY (keyOfRef: the id without its scope), which is evidence a later, corpus-level reader may weigh ("the same name occurs in both") and
+// never an identity. scopeRefs(body, scope) renames every ref in a folded body; foldReferents({ scope }) applies it; with no scope the body is what it was (a text read on its own, its keys local by construction).
+const SCOPED = (ref, scope) => (typeof ref === "string" && ref.startsWith("ref:") ? `ref:${scope}:${ref.slice(4)}` : ref);
+export const keyOfRef = (ref, scope) => (scope && typeof ref === "string" && ref.startsWith(`ref:${scope}:`) ? `ref:${ref.slice(5 + scope.length)}` : ref);
+export function scopeRefs(body, scope) {
+  if (!scope) return body; const R = (r) => SCOPED(r, scope);
+  return { ...body, scope, referents: body.referents.map((r) => ({ ...r, ref: R(r.ref) })), held: (body.held ?? []).map((h) => ({ ...h, cands: h.cands.map(([r, a]) => [R(r), a]), bound: h.bound == null ? h.bound : R(h.bound) })), faces: Object.fromEntries(Object.entries(body.faces ?? {}).map(([k, v]) => [R(k), v])),
+    guess: (body.guess ?? []).map((g) => ({ ...g, ref: R(g.ref) })), ...(body.neuter ? { neuter: body.neuter.map((n) => ({ ...n, ref: R(n.ref) })) } : {}), ...(body.relative ? { relative: body.relative.map((n) => ({ ...n, ref: R(n.ref) })) } : {}), ...(body.same ? { same: body.same.map(([a, b]) => [R(a), R(b)]) } : {}) };
+}
+export function foldReferents({ text, rows, cuts, language = "eng", kinds = null, scope = null }) { const r = foldReferentsLocal({ text, rows, cuts, language, kinds }); return r.body ? { body: scopeRefs(r.body, scope) } : r; }
+function foldReferentsLocal({ text, rows, cuts, language = "eng", kinds = null }) {
   if (typeof text !== "string" || !Array.isArray(rows) || !rows.length) return { gap: "no_rows", why: "the log holds no text-reading rows for this text" };
   const B = beingsFromRows(rows), O = canonicalReaderOptions(), pp = O.pronounPresence(language);
   const cast = B.beings.map((b) => { const longest = [...b.spans].sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]) || x[0] - y[0])[0]; return { ref: b.ref, surface: text.slice(longest[0], longest[1]), mentionSpans: b.spans }; });
@@ -74,6 +86,7 @@ const putV = (o, n) => { do { let b = n % 128; n = Math.floor(n / 128); if (n > 
 export const REFERENTS_PACK = "Referents@1";
 export function packReferents(body) {
   // a ref a guess or an it/they names that is no listed referent (a nominal met once: the fold lists a nominal only when it recurs) is carried as a ref ONLY: kept for the mention that names it, not listed back
+  const scope = body.scope ?? null, L = (r) => keyOfRef(r, scope); body = scope ? { ...body, referents: body.referents.map((r) => ({ ...r, ref: L(r.ref) })), guess: (body.guess ?? []).map((g) => ({ ...g, ref: L(g.ref) })), neuter: (body.neuter ?? []).map((n) => ({ ...n, ref: L(n.ref) })) } : body;   // the scope is written once, not in every ref
   const listed = body.referents, only = [...new Set([...(body.guess ?? []), ...(body.neuter ?? [])].map((x) => x.ref))].filter((r) => !listed.some((x) => x.ref === r)).map((ref) => ({ ref, kind: "\u0000only" }));
   const all = [...listed, ...only], refs = all.map((r) => r.ref), ix = new Map(refs.map((r, i) => [r, i])), ms = [];
   for (const r of body.referents) { for (const [a, b] of r.spans ?? []) ms.push([a, b - a, ix.get(r.ref), 0]); for (const [a, b] of r.pronouns ?? []) ms.push([a, b - a, ix.get(r.ref), 1]); }
@@ -82,15 +95,16 @@ export function packReferents(body) {
   for (const g of body.guess ?? []) { const d = byAt.get(g.at[0]), r = ix.get(g.ref); if (d && d[2] === r && g.confident) d[3] = 5; else ms.push([g.at[0], g.at[1] - g.at[0], r, g.confident ? 3 : 2]); }
   for (const n of body.neuter ?? []) ms.push([n.at[0], n.at[1] - n.at[0], ix.get(n.ref), 4]);
   ms.sort((x, y) => x[0] - y[0] || x[3] - y[3] || x[2] - y[2]);
-  const o = []; putV(o, refs.length);
+  const o = []; { const sb = Buffer.from(scope ?? "", "utf8"); putV(o, sb.length); o.push(...sb); } putV(o, refs.length);
   for (const r of all) { const code = r.ref.startsWith(RP.NAME) && HEX16(r.ref.slice(RP.NAME.length)) ? 0 : r.ref.startsWith(RP.NOMINAL) && HEX16(r.ref.slice(RP.NOMINAL.length)) ? 1 : 2, kind = r.kind === "speaker" ? 1 : r.kind === "nominal" ? 2 : r.kind == null ? 0 : r.kind === "\u0000only" ? 3 : -1;
     if (kind < 0) throw new TypeError(`packReferents: unknown referent kind ${r.kind}`); o.push(code * 4 + kind); if (code < 2) o.push(...Buffer.from(r.ref.slice(code === 0 ? RP.NAME.length : RP.NOMINAL.length), "hex")); else { const b = Buffer.from(r.ref, "utf8"); putV(o, b.length); o.push(...b); } }
   putV(o, ms.length); let cur = 0; for (const [a, len, ref, how] of ms) { putV(o, a - cur); putV(o, len); putV(o, ref); o.push(how); cur = a; }
-  return Buffer.concat([Buffer.from([0x52]), zlib.brotliCompressSync(Buffer.from(o), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } })]);
+  return Buffer.concat([Buffer.from([0x53]), zlib.brotliCompressSync(Buffer.from(o), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } })]);
 }
 export function unpackReferents(buffer, text = null) {
-  if (buffer[0] !== 0x52) throw new TypeError("unpackReferents: not a Referents@1 pack"); const b = zlib.brotliDecompressSync(buffer.subarray(1)); let i = 0;
+  if (buffer[0] !== 0x52 && buffer[0] !== 0x53) throw new TypeError("unpackReferents: not a Referents@1 pack"); const b = zlib.brotliDecompressSync(buffer.subarray(1)); let i = 0;
   const get = () => { let n = 0, mul = 1; for (;;) { const x = b[i++]; n += (x & 127) * mul; if (x < 128) return n; mul *= 128; } };
+  let scope = null; if (buffer[0] === 0x53) { const n = get(); scope = n ? b.subarray(i, i + n).toString("utf8") : null; i += n; }   // 0x52: the earlier form, with no scope
   const referents = []; for (let n = get(); n > 0; n--) { const c = b[i++], code = c >> 2, kind = c & 3; let ref; if (code < 2) { ref = (code === 0 ? RP.NAME : RP.NOMINAL) + b.subarray(i, i + 8).toString("hex"); i += 8; } else { const len = get(); ref = b.subarray(i, i + len).toString("utf8"); i += len; }
     referents.push({ ref, face: null, ...(kind === 1 ? { kind: "speaker" } : kind === 2 ? { kind: "nominal" } : kind === 3 ? { only: true } : {}), spans: [], pronouns: [] }); }
   const guess = [], neuter = []; let cur = 0;
@@ -98,7 +112,8 @@ export function unpackReferents(buffer, text = null) {
     if (how === 0) r.spans.push(sp); else if (how === 1) r.pronouns.push(sp); else if (how === 5) { r.pronouns.push(sp); guess.push({ at: sp, ref: r.ref, confident: true }); } else if (how === 2 || how === 3) guess.push({ at: sp, ref: r.ref, confident: how === 3 }); else neuter.push({ at: sp, ref: r.ref }); }
   guess.sort((x, y) => x.at[0] - y.at[0]);
   const faces = {}; for (const r of referents) if (r.kind == null && !r.only && r.spans.length) { const l = [...r.spans].sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]) || x[0] - y[0])[0]; r.face = text == null ? null : text.slice(l[0], l[1]); faces[r.ref] = r.face; }
-  return { referents: referents.filter((r) => !r.only), guess, neuter, faces };
+  const body = { referents: referents.filter((r) => !r.only), guess, neuter, faces }; if (!scope) return body;
+  const S = scopeRefs({ ...body, held: [] }, scope); return { scope, referents: S.referents, guess: S.guess, neuter: S.neuter, faces: S.faces };
 }
 /** referentsOf(P, h, entry, text) -> the entry's referents in the canonical shape, whether it holds them as JSON or as a Referents@1 blob. */
 export function referentsOf(P, h, entry, text = null) {
@@ -144,15 +159,15 @@ export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold
     if (typeof textOf === "function") { const mk = ask(MARKS_KIND, `marks:${sha}`);
       if (!mk.gap && mk.entry) { const prev = ask(REFERENTS_KIND, `referents:${sha}`); if (prev.gap) { out.gaps.push({ text: sha, gap: prev.gap, of: "referents" }); continue; }
         const text = textOf(sha, mk.entry), pack = P.getBlob(h, mk.entry.body.blob); if (typeof text !== "string" || !pack) { out.gaps.push({ text: sha, gap: typeof text !== "string" ? "no_text_at_source" : "blob_missing" }); continue; }
-        const r = foldReferents({ text, rows: [...unpackRows(pack, text)], cuts: mk.entry.body.cuts, language: language ?? mk.entry.body.language ?? "eng", kinds }); if (r.gap) { out.gaps.push({ text: sha, gap: r.gap }); continue; }
+        const r = foldReferents({ text, rows: [...unpackRows(pack, text)], cuts: mk.entry.body.cuts, language: language ?? mk.entry.body.language ?? "eng", kinds, scope: sha }); if (r.gap) { out.gaps.push({ text: sha, gap: r.gap }); continue; }
         // COMPACT (`compact: true`): the entry names a Referents@1 blob (who is mentioned where; the held spectrum is not stored, it is folded again on ask) instead of holding the JSON body.
-        let body = r.body; if (compact) { const pk = packReferents(r.body), blob = P.putBlob(h, pk); body = { blob, bytes: pk.length, pack: REFERENTS_PACK, referents: r.body.referents.length, mentions: r.body.referents.reduce((n, x) => n + x.spans.length, 0) + (r.body.guess?.length ?? 0) + (r.body.neuter?.length ?? 0), held: "not stored: a function of the marks, folded again on ask", ...(r.body.same?.length ? { same: r.body.same } : {}), ...(r.body.relative?.length ? { relative: r.body.relative } : {}), fold: r.body.fold }; }
+        let body = r.body; if (compact) { const pk = packReferents(r.body), blob = P.putBlob(h, pk); body = { blob, bytes: pk.length, pack: REFERENTS_PACK, referents: r.body.referents.length, mentions: r.body.referents.reduce((n, x) => n + x.spans.length, 0) + (r.body.guess?.length ?? 0) + (r.body.neuter?.length ?? 0), held: "not stored: a function of the marks, folded again on ask", scope: r.body.scope ?? null, ...(r.body.same?.length ? { same: r.body.same } : {}), ...(r.body.relative?.length ? { relative: r.body.relative } : {}), fold: r.body.fold }; }
         if (prev.entry && canon(prev.entry.body) === canon(body)) { out.reused++; continue; }
         P.weave(h, { cell: "INS·Figure", kind: REFERENTS_KIND, addr: `referents:${sha}`, body, of: [mk.entry.id], basis: { by: "khora.fold", note: "folded from the latest text-marks entry at this address (pharos latestOf, by descent), cited in `of`, opened against the text at its source; no reader ran" } }); out.written++; continue; } }
     const t = ask(TEXT_KIND, `text:${sha}`), rd = ask(READING_KIND, `reading:${sha}`), ct = ask(CUTS_KIND, `cuts:${sha}`), prev = ask(REFERENTS_KIND, `referents:${sha}`);
     const bad = [["text", t], ["reading", rd], ["cuts", ct], ["referents", prev]].find(([, x]) => x.gap); if (bad) { out.gaps.push({ text: sha, gap: bad[1].gap, of: bad[0], ...(bad[1].heads ? { heads: bad[1].heads } : {}) }); continue; }
     if (!t.entry) { out.gaps.push({ text: sha, gap: "no_text" }); continue; }
-    const r = foldReferents({ text: t.entry.body?.text, rows: rd.entry?.body?.rows, cuts: ct.entry?.body?.cuts, language: language ?? t.entry.body?.language ?? "eng", kinds });
+    const r = foldReferents({ text: t.entry.body?.text, rows: rd.entry?.body?.rows, cuts: ct.entry?.body?.cuts, language: language ?? t.entry.body?.language ?? "eng", kinds, scope: sha });
     if (r.gap) { out.gaps.push({ text: sha, gap: r.gap }); continue; }
     if (prev.entry && canon(prev.entry.body) === canon(r.body)) { out.reused++; continue; }
     P.weave(h, { cell: "INS·Figure", kind: REFERENTS_KIND, addr: `referents:${sha}`, body: r.body, of: [t.entry.id, rd.entry.id, ...(ct.entry ? [ct.entry.id] : [])], basis: { by: "khora.fold", note: "folded from the latest text, cuts and reading entries at this address (pharos latestOf, by descent), cited in `of`; no reader ran; the presence rung is khora's own, with the canonical options" } });

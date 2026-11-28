@@ -25,10 +25,11 @@ test("1-3. the fold leaves text-referents from the log, reuses its trace, and bi
   // (3) the same rung, called directly on the same inputs
   const { resolvePronounsByPresence } = await import("../adapters/text/pronouns.js"); const { canonicalReaderOptions } = await import("../the-fold/read-process.mjs"); const { beingsFromRows } = await import("../the-fold/fold-coref.mjs");
   const rows = P.fold(h, { kind: "text-reading" }).entries.at(-1).body.rows, cuts = P.fold(h, { kind: "text-cuts" }).entries.at(-1).body.cuts, B = beingsFromRows(rows), O = canonicalReaderOptions(), pp = O.pronounPresence("eng");
-  const cast = e.body.referents.map((r) => ({ ref: r.ref, surface: r.face, mentionSpans: r.spans })); const np = [...(O.namePersonhood("eng")?.({ text: T, cast }) ?? [])]; const pg = O.genderPrior("eng")?.({ text: T, cast });
+  const { keyOfRef: K0 } = await import("../the-fold/pharos-fold.mjs"); const cast = e.body.referents.map((r) => ({ ref: K0(r.ref, sha16(T)), surface: r.face, mentionSpans: r.spans })); const np = [...(O.namePersonhood("eng")?.({ text: T, cast }) ?? [])]; const pg = O.genderPrior("eng")?.({ text: T, cast });
   const direct = resolvePronounsByPresence(cuts.map(([a, b]) => ({ text: T.slice(a, b), offset: a })), B.mentions.map((m) => ({ ref: m.being, start: m.at, end: m.end })), { ...pp, nonPersonal: np, nonPersonalSoft: pp.nonPersonalSoft ?? true, ...(pg?.size ? { priorGender: pg } : {}) });
-  const mine = e.body.referents.flatMap((r) => r.pronouns.map(([a]) => `${a}:${r.ref}`)).sort(); assert.deepEqual(mine, direct.bindings.map((b) => `${b.offset}:${b.referentId}`).sort());
-  assert.deepEqual(foldReferents({ text: T, rows, cuts, language: "eng" }).body, e.body, "pure: the same entries give the same body");
+  const { keyOfRef } = await import("../the-fold/pharos-fold.mjs"); const scope = sha16(T); assert.equal(e.body.scope, scope); assert.ok(e.body.referents.every((r) => r.ref.startsWith(`ref:${scope}:`)), "every referent id is scoped to its text");
+  const mine = e.body.referents.flatMap((r) => r.pronouns.map(([a]) => `${a}:${keyOfRef(r.ref, scope)}`)).sort(); assert.deepEqual(mine, direct.bindings.map((b) => `${b.offset}:${b.referentId}`).sort());
+  assert.deepEqual(foldReferents({ text: T, rows, cuts, language: "eng", scope }).body, e.body, "pure: the same entries give the same body");
 });
 test("4-5. no rows is a typed gap; the fold follows the log's rows, not the text", { skip: !OK }, async () => {
   const { writeReading, sha16 } = await import("../the-fold/pharos-reading.mjs"); const { writeFoldReferents } = await import("../the-fold/pharos-fold.mjs"); const P = await import(PH);
@@ -100,4 +101,16 @@ test("10. packed referents give back the body without the held spectrum; referen
     assert.equal(ec.body.pack, "Referents@1"); assert.deepEqual(norm(referentsOf(P, hc, ec, T3)), norm(referentsOf(P, hj, ej, T3))); assert.ok(size(dc) < size(dj), `compact ${size(dc)} bytes, JSON ${size(dj)}`);
     assert.equal((await writeFoldReferents({ log: "t", dir: dc, only: [sha16(T3)], textOf: () => T3, kinds, compact: true })).reused, 1);
   } finally { if (was === undefined) delete process.env.PHAROS_FORMAT; else process.env.PHAROS_FORMAT = was; }
+});
+
+// (11) AN ID BELONGS TO ITS TEXT: two different texts that both name Anna Petrova and both have a speaker give DIFFERENT referent ids for them (no id is shared between the two entries), while the KEY of the name is the same in
+//      both (what a corpus-level reader may weigh); the ids inside one text are unchanged but for the scope; a packed entry gives the scoped ids back.
+test("11. referent ids are scoped to their text; only the key is shared between texts", { skip: !OK }, async () => {
+  const { grammarFor, readingRows, cutsOf, sha16 } = await import("../the-fold/pharos-reading.mjs"); const { foldReferents, keyOfRef, packReferents, unpackReferents } = await import("../the-fold/pharos-fold.mjs");
+  const g = await grammarFor("eng"), kinds = { speakers: true, nominals: "head", neuter: { window: 2 } }, A = "Anna Petrova wrote the report. I read the report on Monday.", B = "I met Anna Petrova in Kazan. Anna Petrova sold the report, and I bought the report.";
+  const fold = (t, scope) => foldReferents({ text: t, rows: readingRows(g, t), cuts: cutsOf(g, t), kinds, scope }).body, a = fold(A, sha16(A)), b = fold(B, sha16(B)), ids = (x) => new Set(x.referents.map((r) => r.ref));
+  assert.equal([...ids(a)].filter((r) => ids(b).has(r)).length, 0, "no referent id is shared by the two texts");
+  const keys = (x) => new Set(x.referents.map((r) => keyOfRef(r.ref, x.scope))); for (const k of ["ref:speaker", [...keys(a)].find((k) => k.startsWith("ref:name:"))]) assert.ok(keys(a).has(k) && keys(b).has(k), `the key ${k} is in both`);
+  const local = fold(A, null); assert.deepEqual(a.referents.map((r) => keyOfRef(r.ref, a.scope)), local.referents.map((r) => r.ref)); assert.equal("scope" in local, false);
+  const back = unpackReferents(packReferents(a), A); assert.equal(back.scope, a.scope); assert.deepEqual(back.referents.map((r) => r.ref).sort(), a.referents.map((r) => r.ref).sort());
 });
