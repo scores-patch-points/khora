@@ -53,3 +53,24 @@ declared blocks and the episode boundaries).
   next attempt at episodes should start from the declared blocks and ask which adjacent blocks belong together and which block holds
   two episodes, with the gold centering transitions as the witness, and not try to find boundaries from nothing.
 - Caveat on the terms: van Dijk and Grosz and Sidner are cited from memory; the sources were not re-read.
+
+## After the round: two exploratory probes of "the change to the holograph" (GUM DEV only; not preregistered; not evidence)
+
+The owner's direction after reading the above: measure the change to the holograph, so that an episode is where a change is more than
+a difference that makes no difference to an observer that can learn. The repo already separates the two quantities
+(`kernel/bayes-surprise.js`: surprisal, how unexpected; Bayesian surprise, how far belief moved), and round 36's surprise finder used
+the first. Two quick probes of the second, each a boundary at a local peak at or above the 95% quantile of the same learner on the
+shuffled sentence order (`identity/novels/round36-holograph-probe.mjs` holds the second; the first is described here):
+
+| what is admitted per sentence | boundaries | on a declared block start / random | gold centre continues at starts / elsewhere |
+|---|---|---|---|
+| five facts (root's lemma and tense; subject's referent and person; object's referent), nothing fades | 61 | 34.4% / 34.7% | 19.7% / 20.1% |
+| the same, fading over 8 sentences | 62 | 37.1% / 34.8% | 22.6% / 20.0% |
+| who is mentioned (one slot over referents, one admission per mention), nothing fades | 68 | 32.4% / 33.8% | 20.6% / 20.1% |
+| the same, fading over 16 and over 64 mentions | 45, 61 | 31.1% / 36.7%, 32.8% / 34.4% | 26.7% / 19.9%, 26.2% / 19.9% |
+
+Every per-document interval includes 0. NEITHER PROBE FINDS ANYTHING, and neither is yet the idea. Both look for a one-sentence
+spike, and a sum of bits over a sentence's mentions grows with the sentence's length. A learner absorbs a spike. What a learner cannot
+absorb is a change of regime: after it, the old expectations keep failing and a fresh start keeps doing better. That is a comparison
+over the sentences that FOLLOW a candidate boundary (the continuing observer against one restarted there), not a peak at it; it has
+not been built. Stopping here on dev: two formulations tried, further tries on this file would be tuning.
