@@ -1,0 +1,3 @@
+== control EMPTY LOG
+arm trail-full: from the log alone; texts with no text-referents entry 30; beings 0; pronouns 0
+GUMUDEMPTY test eng arm trail-full: docs 30, system mentions 0, dropped (crossing, off-sentence) 0 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUDEMPTY-test-trail-full

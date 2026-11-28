@@ -52,3 +52,53 @@ export function beingsFromRows(rows) {
   }
   return { beings: beings.map((b) => ({ ref: b.ref, key: b.key, names: b.names, spans: b.spans })), mentions, counts: { beings: beings.length, mentions: mentions.length, ambiguous, unaddressed } };
 }
+
+// ── MORE KINDS OF REFERENT, FROM THE SAME ROWS (2026-11-28, PREREG-ROUND34) ─────────────────────────────────────────────────────────────
+// THE REFERENT RULE (CLAUDE.md): the giver counts every mention; the read admits a being only by a name, so most of what is counted is not
+// a referent. Each kind below is read off the codec's rows (part of speech, features, relation, lemma), never off a spelling, in one pass.
+//   speakersFromRows(rows)   the speaker and the addressee: a PRON row with PronType=Prs and Person=1 (singular: ref:speaker; plural:
+//                            ref:speakers) or Person=2 (ref:addressee). One referent of each per document: round 30 measured that one
+//                            referent for all first-person mentions scores as well as the quotation structure (44.74 against 43.75).
+//   nominalsFromRows(rows, { rule })  common-noun referents. A mention is a NOUN row that is not a modifier inside another noun's name
+//                            (compound) and not a name part; its KEY is its lemma, its number and the lemmas of its own modifiers
+//                            (compound, amod, flat, nummod: the words that say WHICH one). Rules, each a declared arm:
+//                              "strict"    the same key is the same referent
+//                              "definite"  strict, and a later mention with a definite or demonstrative determiner and no modifier of its
+//                                          own joins the most recent referent with its lemma and number ("a red car ... the car")
+//                              "head"      the same lemma and number is the same referent (the widest; the control for precision)
+//                            A referent with one mention is kept in the result and marked `single`; the caller decides whether to write it.
+//   neuterFromRows(rows, mentions, { window })  it / they (PRON, PronType=Prs, Person=3, no Gender or Gender=Neut): the most recent
+//                            mention before it, within `window` sentences, that agrees in number and is not a person-class referent
+//                            the caller excludes; a subject first. Nominated, never committed.
+const feats = (s) => { const m = new Map(); if (typeof s !== "string" || !s || s === "_") return m; for (const part of s.split("|")) { const i = part.indexOf("="); if (i > 0) m.set(part.slice(0, i), part.slice(i + 1)); } return m; };
+const baseRel = (d) => { const x = String(d ?? ""), i = x.indexOf(":"); return i < 0 ? x : x.slice(0, i); };
+const sentencesOf = (rows) => { const out = []; let i = 0; while (i < rows.length) { let j = i; while (j < rows.length && rows[j].s === rows[i].s) j++; out.push(rows.slice(i, j)); i = j; } return out; };
+export function speakersFromRows(rows) {
+  const mentions = [];
+  for (const r of rows) { if (r.upos !== "PRON" || r.at == null) continue; const f = feats(r.feats); if (f.get("PronType") !== "Prs") continue; const p = f.get("Person"); if (p === "1") mentions.push({ being: f.get("Number") === "Plur" ? "ref:speakers" : "ref:speaker", at: r.at, end: r.end, s: r.s }); else if (p === "2") mentions.push({ being: "ref:addressee", at: r.at, end: r.end, s: r.s }); }
+  return { mentions };
+}
+const WHICH = new Set(["compound", "amod", "flat", "nummod"]), DEFINITE = (k) => { const f = feats(k.feats); return baseRel(k.deprel) === "det" && (f.get("Definite") === "Def" || f.get("PronType") === "Dem"); };
+export function nominalsFromRows(rows, { rule = "strict" } = {}) {
+  if (!["strict", "definite", "head"].includes(rule)) throw new TypeError("nominalsFromRows: rule is strict, definite or head");
+  const byKey = new Map(), byHead = new Map(), referents = [], mentions = [];
+  for (const sent of sentencesOf(rows)) for (const r of sent) {
+    if (r.upos !== "NOUN" || r.at == null || r.lemma == null || baseRel(r.deprel) === "compound" || baseRel(r.deprel) === "flat") continue;
+    const kids = sent.filter((k) => k.head === r.id), which = kids.filter((k) => WHICH.has(baseRel(k.deprel))).map((k) => String(k.lemma ?? "")), number = feats(r.feats).get("Number") ?? "", headKey = `${r.lemma}\u0001${number}`, key = rule === "head" ? headKey : `${headKey}\u0001${which.join("\u0001")}`;
+    let ref = byKey.get(key);
+    if (!ref && rule === "definite" && !which.length && kids.some(DEFINITE)) ref = byHead.get(headKey) ?? null;
+    if (!ref) { ref = { ref: `ref:nominal:${sha16(key)}`, key, lemma: r.lemma, number, spans: [] }; referents.push(ref); byKey.set(key, ref); }
+    byHead.set(headKey, ref); ref.spans.push([r.at, r.end]); mentions.push({ being: ref.ref, at: r.at, end: r.end, s: r.s, number, subject: baseRel(r.deprel) === "nsubj" });
+  }
+  return { referents: referents.map((x) => ({ ...x, single: x.spans.length === 1 })), mentions };
+}
+export function neuterFromRows(rows, mentions, { window = 2, exclude = new Set() } = {}) {
+  const ms = mentions.filter((m) => !exclude.has(m.being)).sort((a, b) => a.at - b.at), out = []; let hi = 0; const live = [];
+  for (const r of rows) {
+    if (r.at == null) continue; while (hi < ms.length && ms[hi].end <= r.at) live.push(ms[hi++]);
+    if (r.upos !== "PRON") continue; const f = feats(r.feats); if (f.get("PronType") !== "Prs" || f.get("Person") !== "3") continue; const g = f.get("Gender"); if (g === "Masc" || g === "Fem") continue;
+    const number = f.get("Number") ?? "", cands = []; for (let i = live.length - 1; i >= 0 && r.s - live[i].s <= window; i--) if (!number || !live[i].number || live[i].number === number) cands.push(live[i]);
+    const pick = cands.find((c) => c.subject) ?? cands[0]; if (pick) out.push({ at: [r.at, r.end], ref: pick.being, s: r.s });
+  }
+  return { bindings: out };
+}

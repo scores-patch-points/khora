@@ -7,4 +7,5 @@ const { writeReading } = await import(W + "/native/the-fold/pharos-reading.mjs")
 const lang = process.argv[2] ?? "eng", log = process.env.PHAROS_LOG, dir = process.env.PHAROS; if (!log || !dir || !process.env.COREFUD_FILE) { console.error("usage: COREFUD_FILE=<conllu> PHAROS=<dir> PHAROS_LOG=<name> node trail-write.mjs <lang> [--again]"); process.exit(2); }
 const out = { log, documents: 0, chars: 0 };
 if (!process.argv.includes("--again")) { const docs = parseCorefUD(process.env.COREFUD_FILE); const t0 = performance.now(); for (const doc of docs) { const text = doc.sents.map((s) => s.text).join(" "); const r = await writeReading(text, { language: lang, log, dir }); if (r.gap) { console.error(JSON.stringify(r)); process.exit(1); } out.documents++; out.chars += text.length; } out.encodeMs = Math.round(performance.now() - t0); }
-const t1 = performance.now(); out.fold = await writeFoldReferents({ log, dir, language: lang }); out.foldMs = Math.round(performance.now() - t1); console.log(JSON.stringify(out));
+// FOLD_KINDS (PREREG-ROUND34): the kinds of referent the fold nominates beyond names and he/she
+const t1 = performance.now(); out.fold = await writeFoldReferents({ log, dir, language: lang, kinds: process.env.FOLD_KINDS ? JSON.parse(process.env.FOLD_KINDS) : null }); out.foldMs = Math.round(performance.now() - t1); console.log(JSON.stringify(out));

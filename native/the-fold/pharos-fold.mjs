@@ -13,14 +13,15 @@
 // THE TRACE IS THE MEMORY: a text whose live text-referents entry already has this body is not folded again (counted `reused`), so a second
 // pass over an unchanged log costs a lookup. A language with no pronoun register, or no rows in the log, is a typed gap in the result.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { pathToFileURL, fileURLToPath } from "node:url";
-import { beingsFromRows } from "./fold-coref.mjs"; import { canonicalReaderOptions } from "./read-process.mjs"; import { resolvePronounsByPresence } from "../adapters/text/pronouns.js";
+import { beingsFromRows, speakersFromRows, nominalsFromRows, neuterFromRows } from "./fold-coref.mjs"; import { canonicalReaderOptions } from "./read-process.mjs"; import { resolvePronounsByPresence } from "../adapters/text/pronouns.js";
 import { TEXT_KIND, READING_KIND, CUTS_KIND, REFERENTS_KIND, LATEST } from "./pharos-reading.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const pharosLib = () => [process.env.PHAROS_HOME, path.join(ROOT, "..", "pharos"), path.join(ROOT, "pharos"), path.join(os.homedir(), "Documents", "pharos")].filter(Boolean).map((p) => path.join(path.resolve(p), "lib", "pharos.mjs")).find((f) => fs.existsSync(f));
 const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v));
 
 /** foldReferents({ text, rows, cuts, language }) -> { body } | { gap, why }: pure; one text's text-referents body from its three entries' bodies. */
-export function foldReferents({ text, rows, cuts, language = "eng" }) {
+// `kinds` (PREREG-ROUND34): which kinds of referent the fold nominates beyond names and he/she. Absent, the body is what it was (names, the presence rung): { speakers: true, nominals: "strict" | "definite" | "head", neuter: { window } }.
+export function foldReferents({ text, rows, cuts, language = "eng", kinds = null }) {
   if (typeof text !== "string" || !Array.isArray(rows) || !rows.length) return { gap: "no_rows", why: "the log holds no text-reading rows for this text" };
   const B = beingsFromRows(rows), O = canonicalReaderOptions(), pp = O.pronounPresence(language);
   const cast = B.beings.map((b) => { const longest = [...b.spans].sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]) || x[0] - y[0])[0]; return { ref: b.ref, surface: text.slice(longest[0], longest[1]), mentionSpans: b.spans }; });
@@ -38,6 +39,12 @@ export function foldReferents({ text, rows, cuts, language = "eng" }) {
   const gd = O.pronounGuess(language);
   if (gd) { const g = resolvePronounsByPresence(sentences, mentions, { ...pp, ...gd, ...common }); out.guess = g.bindings.map((b) => ({ at: [b.offset, b.offset + b.pronoun.length], ref: b.referentId, confident: chosen.get(b.offset) === b.referentId })); }
   for (const g of r.gaps ?? []) out.fold.gaps.push(g);
+  if (kinds) {
+    out.fold.kinds = kinds; const add = (ref, kind, span) => { let x = byRef.get(ref); if (!x) { x = { ref, face: null, kind, spans: [], pronouns: [] }; byRef.set(ref, x); out.referents.push(x); } x.spans.push(span); };
+    if (kinds.speakers) for (const m of speakersFromRows(rows).mentions) add(m.being, "speaker", [m.at, m.end]);
+    let nominal = null; if (kinds.nominals) { nominal = nominalsFromRows(rows, { rule: kinds.nominals }); const keep = new Set(nominal.referents.filter((x) => !x.single).map((x) => x.ref)); for (const m of nominal.mentions) if (keep.has(m.being)) add(m.being, "nominal", [m.at, m.end]); }
+    if (kinds.neuter) { const persons = new Set(out.guess.map((g) => g.ref)); const pool = [...(nominal?.mentions ?? []), ...B.mentions.map((m) => ({ ...m, number: "", subject: false }))]; out.neuter = neuterFromRows(rows, pool, { window: kinds.neuter.window ?? 2, exclude: kinds.neuter.things === true ? persons : new Set() }).bindings; }
+  }
   return { body: out };
 }
 
@@ -46,7 +53,7 @@ export function foldReferents({ text, rows, cuts, language = "eng" }) {
  *  needs and its own earlier trace are each asked of the log by pharos latestOf: the LATEST DEFINITION of that one address, read backward
  *  under the rule the kind declares (descent: stop on proof). The risk of that read is reading more than was needed, never a wrong entry.
  *  A kind that has not said what latest means, or an address with two rival heads, is a typed gap (no_latest_rule, contested), not a pick. */
-export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", language = null, only = null } = {}) {
+export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", language = null, only = null, kinds = null } = {}) {
   const lib = pharosLib(); if (!lib) return { gap: "no_pharos", why: "pharos was not found (set PHAROS_HOME); the fold reads and writes only the pharos" };
   const P = await import(pathToFileURL(lib).href), h = P.open(log, { writer, ...(dir ? { dir } : {}) });
   if (typeof P.latestOf !== "function") return { gap: "pharos_without_latest", why: "this pharos has no latestOf (the kind's declared rule for what counts as latest); update the pharos checkout" };
@@ -59,7 +66,7 @@ export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold
     const t = ask(TEXT_KIND, `text:${sha}`), rd = ask(READING_KIND, `reading:${sha}`), ct = ask(CUTS_KIND, `cuts:${sha}`), prev = ask(REFERENTS_KIND, `referents:${sha}`);
     const bad = [["text", t], ["reading", rd], ["cuts", ct], ["referents", prev]].find(([, x]) => x.gap); if (bad) { out.gaps.push({ text: sha, gap: bad[1].gap, of: bad[0], ...(bad[1].heads ? { heads: bad[1].heads } : {}) }); continue; }
     if (!t.entry) { out.gaps.push({ text: sha, gap: "no_text" }); continue; }
-    const r = foldReferents({ text: t.entry.body?.text, rows: rd.entry?.body?.rows, cuts: ct.entry?.body?.cuts, language: language ?? t.entry.body?.language ?? "eng" });
+    const r = foldReferents({ text: t.entry.body?.text, rows: rd.entry?.body?.rows, cuts: ct.entry?.body?.cuts, language: language ?? t.entry.body?.language ?? "eng", kinds });
     if (r.gap) { out.gaps.push({ text: sha, gap: r.gap }); continue; }
     if (prev.entry && canon(prev.entry.body) === canon(r.body)) { out.reused++; continue; }
     P.weave(h, { cell: "INS·Figure", kind: REFERENTS_KIND, addr: `referents:${sha}`, body: r.body, of: [t.entry.id, rd.entry.id, ...(ct.entry ? [ct.entry.id] : [])], basis: { by: "khora.fold", note: "folded from the latest text, cuts and reading entries at this address (pharos latestOf, by descent), cited in `of`; no reader ran; the presence rung is khora's own, with the canonical options" } });

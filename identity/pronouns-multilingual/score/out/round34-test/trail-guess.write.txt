@@ -1,0 +1,2 @@
+arm trail-guess: from the log alone; texts with no text-referents entry 0; beings 1618; pronouns 306
+GUMUD test eng arm trail-guess: docs 30, system mentions 4673, dropped (crossing, off-sentence) 21 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-test-trail-guess
