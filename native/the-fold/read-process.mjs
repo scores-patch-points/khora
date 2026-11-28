@@ -56,9 +56,19 @@ const PRIMING_GAPS = ["no_pos_prior", "no_morphology", "no_punctuation_prior"];
 export function assertPrimed(w, { allowDegraded = false } = {}) {
   if (allowDegraded || !IS_NODE || process.env.KHORA_ALLOW_DEGRADED === "1" || !w || w.skipped) return w;
   const missing = (w.gaps ?? []).map((g) => g?.gap ?? g).filter((g) => PRIMING_GAPS.includes(g));
-  if (w.vocabulary?.grammarPrior === true || !missing.length) return w;
-  const home = priorsHome();
-  throw new Error(`khora read refused: the reader is not primed for language "${w.language?.stem ?? w.language ?? "?"}" (gaps: ${[...new Set(missing)].join(", ")}). Priors were looked for in ${home.dir ?? home.base ?? "(no directory)"}. Set KHORA_PRIORS_DIR to the janus priors folder (janus/priors), or pass { allowDegraded: true } / KHORA_ALLOW_DEGRADED=1 to read without them knowingly. See native/docs/THE-READING-PIPELINE.md.`);
+  // the missing priors first: with no priors home even a filed language has no stem, and the reason to name is the missing priors
+  if (missing.length && w.vocabulary?.grammarPrior !== true) {
+    const home = priorsHome();
+    throw new Error(`khora read refused: the reader is not primed for language "${w.language?.stem ?? w.language ?? "?"}" (gaps: ${[...new Set(missing)].join(", ")}). Priors were looked for in ${home.dir ?? home.base ?? "(no directory)"}. Set KHORA_PRIORS_DIR to the janus priors folder (janus/priors), or pass { allowDegraded: true } / KHORA_ALLOW_DEGRADED=1 to read without them knowingly. See native/docs/THE-READING-PIPELINE.md.`);
+  }
+  // A DECLARED LANGUAGE WITH NO STEM FILED IS NOT READ AS ENGLISH (2026-11-28; the law of text: "a language with no codec is a typed gap, never
+  // English by default"). read-core reads such a text with the default priors and files `unknown_language`; until now the doors returned that
+  // read as if it were one (tier and competency of English), and 9,314 Zenodotus documents under labels like af, zu, ca, eo would have been read
+  // English-on-not-English. Both front doors call this, so both refuse; `allowDegraded: true` (or KHORA_ALLOW_DEGRADED=1) reads it degraded on
+  // purpose, and the gate marks that read degraded. native/tests/unknown-language.test.mjs.
+  if ((w.gaps ?? []).some((g) => (g?.gap ?? g) === "unknown_language"))
+    throw new Error(`khora read refused: language "${w.language?.declared ?? "?"}" has no stem filed, and the reader would read it with the ${w.language?.stem ?? "default"} priors (gap unknown_language). Declare a filed language, file its priors (janus priors and native/the-fold/language-grammar.js), or pass allowDegraded: true to read it degraded on purpose.`);
+  return w;
 }
 export function readToWeft(text, { address, category = null, language = null, quality = true, aliases = [], abbreviations = null, priors = null, aliasReport = null, readerOptions = {}, declension = canonicalDeclension, allowDegraded = false, rowsOf = null, admitNominals = false, speakers = false, minCharacters = undefined } = {}) {
   assertPharos(); // khora works only through pharos: its rules are held there (pharos-gate.mjs)
