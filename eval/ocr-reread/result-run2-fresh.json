@@ -1,0 +1,311 @@
+{
+ "label": "fresh",
+ "fitted": {
+  "fittedOn": "dev-pairs.json (development pages, in sample)",
+  "perr": 0.0759,
+  "region": {
+   "giver": "text layers of 38 FCIC staff memoranda (NARA release 2016-03-11, Stanford), in no test split",
+   "documents": 38,
+   "tokens": 228515
+  },
+  "margins": {
+   "KEEP": 0,
+   "KEEP+REGION": 0,
+   "KEEP+EXPECT": 0,
+   "KEEP+REGION+EXPECT": 0,
+   "FULL": 0
+  },
+  "dev": {
+   "KEEP": {
+    "margin": 0,
+    "net": 129,
+    "fixed": 129,
+    "broken": 0
+   },
+   "KEEP+REGION": {
+    "margin": 0,
+    "net": 230,
+    "fixed": 232,
+    "broken": 2
+   },
+   "KEEP+EXPECT": {
+    "margin": 0,
+    "net": 159,
+    "fixed": 185,
+    "broken": 26
+   },
+   "KEEP+REGION+EXPECT": {
+    "margin": 0,
+    "net": 526,
+    "fixed": 555,
+    "broken": 29
+   },
+   "FULL": {
+    "margin": 0,
+    "net": 495,
+    "fixed": 528,
+    "broken": 33
+   },
+   "BASE": {
+    "net": 285,
+    "fixed": 519,
+    "broken": 234
+   }
+  }
+ },
+ "result": {
+  "65": {
+   "pages": 42,
+   "documents": 9,
+   "tokens": 12906,
+   "wrongBefore": 1270,
+   "arms": {
+    "BASE": {
+     "fixed": 276,
+     "broken": 103,
+     "net": 173,
+     "netInterval95": [
+      119,
+      231
+     ]
+    },
+    "KEEP": {
+     "fixed": 70,
+     "broken": 0,
+     "net": 70,
+     "netInterval95": [
+      49,
+      93
+     ]
+    },
+    "KEEP+REGION": {
+     "fixed": 115,
+     "broken": 0,
+     "net": 115,
+     "netInterval95": [
+      84,
+      149
+     ]
+    },
+    "KEEP+EXPECT": {
+     "fixed": 100,
+     "broken": 17,
+     "net": 83,
+     "netInterval95": [
+      56,
+      109
+     ]
+    },
+    "KEEP+REGION+EXPECT": {
+     "fixed": 342,
+     "broken": 13,
+     "net": 329,
+     "netInterval95": [
+      256,
+      406
+     ]
+    },
+    "FULL": {
+     "fixed": 331,
+     "broken": 14,
+     "net": 317,
+     "netInterval95": [
+      243,
+      391
+     ]
+    }
+   },
+   "worth": {
+    "REGION": {
+     "netGain": 45,
+     "interval95": [
+      30,
+      62
+     ]
+    },
+    "EXPECT": {
+     "netGain": 13,
+     "interval95": [
+      -5,
+      29
+     ]
+    },
+    "EXPECT given REGION": {
+     "netGain": 214,
+     "interval95": [
+      162,
+      274
+     ]
+    },
+    "REENTRY": {
+     "netGain": -12,
+     "interval95": [
+      -20,
+      -5
+     ]
+    },
+    "KEEP over run 1": {
+     "netGain": -103,
+     "interval95": [
+      -145,
+      -62
+     ]
+    },
+    "FULL over run 1": {
+     "netGain": 144,
+     "interval95": [
+      86,
+      209
+     ]
+    }
+   }
+  },
+  "80": {
+   "pages": 42,
+   "documents": 9,
+   "tokens": 13898,
+   "wrongBefore": 168,
+   "arms": {
+    "BASE": {
+     "fixed": 29,
+     "broken": 129,
+     "net": -100,
+     "netInterval95": [
+      -126,
+      -74
+     ]
+    },
+    "KEEP": {
+     "fixed": 5,
+     "broken": 0,
+     "net": 5,
+     "netInterval95": [
+      1,
+      10
+     ]
+    },
+    "KEEP+REGION": {
+     "fixed": 11,
+     "broken": 0,
+     "net": 11,
+     "netInterval95": [
+      5,
+      19
+     ]
+    },
+    "KEEP+EXPECT": {
+     "fixed": 15,
+     "broken": 10,
+     "net": 5,
+     "netInterval95": [
+      -9,
+      16
+     ]
+    },
+    "KEEP+REGION+EXPECT": {
+     "fixed": 55,
+     "broken": 17,
+     "net": 38,
+     "netInterval95": [
+      18,
+      60
+     ]
+    },
+    "FULL": {
+     "fixed": 54,
+     "broken": 18,
+     "net": 36,
+     "netInterval95": [
+      15,
+      57
+     ]
+    }
+   },
+   "worth": {
+    "REGION": {
+     "netGain": 6,
+     "interval95": [
+      2,
+      12
+     ]
+    },
+    "EXPECT": {
+     "netGain": 0,
+     "interval95": [
+      -15,
+      11
+     ]
+    },
+    "EXPECT given REGION": {
+     "netGain": 27,
+     "interval95": [
+      8,
+      47
+     ]
+    },
+    "REENTRY": {
+     "netGain": -2,
+     "interval95": [
+      -7,
+      2
+     ]
+    },
+    "KEEP over run 1": {
+     "netGain": 105,
+     "interval95": [
+      80,
+      130
+     ]
+    },
+    "FULL over run 1": {
+     "netGain": 136,
+     "interval95": [
+      110,
+      163
+     ]
+    }
+   }
+  }
+ },
+ "statuses": {
+  "KEEP": {
+   "proposed": 103,
+   "contested": 0,
+   "unknown": 1597,
+   "kept-as-read": 2840,
+   "reentered": 0
+  },
+  "KEEP+REGION": {
+   "proposed": 181,
+   "contested": 0,
+   "unknown": 386,
+   "kept-as-read": 1358,
+   "reentered": 0
+  },
+  "KEEP+EXPECT": {
+   "proposed": 188,
+   "contested": 0,
+   "unknown": 1597,
+   "kept-as-read": 2755,
+   "reentered": 0
+  },
+  "KEEP+REGION+EXPECT": {
+   "proposed": 655,
+   "contested": 0,
+   "unknown": 386,
+   "kept-as-read": 884,
+   "reentered": 0
+  },
+  "FULL": {
+   "proposed": 650,
+   "contested": 0,
+   "unknown": 363,
+   "kept-as-read": 912,
+   "reentered": 68
+  }
+ },
+ "hyperlexicon": {
+  "gap": "hyperlexicon_log_absent",
+  "why": "janus's hyperlexicon door needs its log (about 12 GB) on the machine; not here. Arm not run."
+ }
+}

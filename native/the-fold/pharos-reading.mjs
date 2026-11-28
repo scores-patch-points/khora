@@ -19,9 +19,13 @@ import { priorsHome } from "./prior-source.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const sha16 = (s) => crypto.createHash("sha256").update(String(s), "utf8").digest("hex").slice(0, 16);
-const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v));   // pharos stores bodies with sorted keys
+export const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v));   // pharos stores bodies with sorted keys
 export const TEXT_KIND = "text", READING_KIND = "text-reading", REFERENTS_KIND = "text-referents", CUTS_KIND = "text-cuts", LATEST = "descent";
 const MODELS = new Map();
+export const codecCacheDir = () => process.env.FOLD_UD_CODECS || path.join(os.homedir(), ".fold", "ud-codecs");
+const manifestRow = (dir, code) => { try { const j = JSON.parse(fs.readFileSync(path.join(dir ?? "", "ud-codecs.json"), "utf8")); return j.codecs?.[code] ?? null; } catch { return null; } };
+// a language adapter's own tokenizer, used ONLY when the codec has no tokenizer prior: declared here with its giver, never a default for another language
+const ADAPTER_TOKENIZERS = Object.freeze({ eng: { module: "../adapters/text/english-parser.js", name: "adapters/text/english-parser.js tokenize (the English adapter; cuts n't, 's and keeps dotted abbreviations, as UD English-EWT does)" } });
 /** the parser (and tokenizer) prior for a language, from the prior door's home; a typed gap when absent */
 // CLITICS (2026-11-28, PREREG-ROUND35; opt-in `{ clitics: true }`, off: byte-identical to before). A language whose treebank taught no tokenizer prior is cut on spaces and punctuation only, so English "I'm", "it's", "don't" reach
 // the parser as one token each: the pronoun is lost and the parser, trained on split tokens, reads the rest of the clause worse. The split is already a measured prior, the one the canonical read's ear uses: janus
@@ -42,11 +46,23 @@ export async function grammarFor(code = "eng", { clitics = false, lexicon = fals
   if (lexicon) { const key = `${code}\u0000lexicon${clitics ? "\u0000clitics" : ""}`; if (MODELS.has(key)) return MODELS.get(key); const base = await grammarFor(code, { clitics }); if (base.gap) return base;
     const dir = priorsHome().dir, opened = await openModelFile(path.join(dir, base.prior)), named = opened.meta?.lexicon ? path.join(dir, path.basename(opened.meta.lexicon)) : null, raw = { meta: opened.meta };   // openModelFile: the compiled feature index when it is cached (ud-parser.js), so a later start does not rebuild it
     const out = named && fs.existsSync(named) ? { ...base, parser: opened.load({ lex: await loadLexiconFile(named) }), lexicon: path.basename(named) } : { ...base, ...(named ? { lexiconGap: { gap: "lexicon_absent", named: raw.meta.lexicon } } : {}) }; MODELS.set(key, out); return out; }
-  if (clitics) { const key = `${code}\u0000clitics`; if (MODELS.has(key)) return MODELS.get(key); const g = await grammarFor(code); const t = g.gap || g.tokenizer ? null : tokenizerFromContractions(priorsHome().dir, code); const out = t ? { ...g, tokenizer: t, tokenizerSource: t.source } : g; MODELS.set(key, out); return out; }
+  if (clitics) { const key = `${code}\u0000clitics`; if (MODELS.has(key)) return MODELS.get(key); const g = await grammarFor(code); const t = g.gap || g.tokenizer ? null : tokenizerFromContractions(priorsHome().dir, code); const out = t ? { ...g, tokenizer: t, tokenizerSource: t.source, adapterTokenize: undefined } : g; MODELS.set(key, out); return out; }
   if (MODELS.has(code)) return MODELS.get(code);
-  const dir = priorsHome().dir, files = dir && fs.existsSync(dir) ? fs.readdirSync(dir) : [];
-  const pf = files.find((f) => f.startsWith(`ud-parser-${code}-`) && f.endsWith(".json.gz")), tf = files.find((f) => f === `ud-tokenizer-${code}.json.gz`);
-  const g = !pf ? { code, gap: "no_parser_prior", why: `no ud-parser-${code}-*.json.gz in ${dir ?? "the prior home"}` } : { code, parser: loadModel(await readJsonMaybeGz(path.join(dir, pf))), tokenizer: tf ? await readJsonMaybeGz(path.join(dir, tf)) : null, prior: pf };
+  // WHERE A CODEC LIVES (the isthmus, native/docs/THE-ISTHMUS.md): the committed priors home first, then this machine's CODEC CACHE ($FOLD_UD_CODECS, else ~/.fold/ud-codecs), where a codec whose treebank licence forbids
+  // redistribution is built on use. The manifest (priors/ud-codecs.json, a prior read through the prior door) says which codecs are POINTED AT: one that is pointed at and not yet in the cache is the typed gap
+  // `codec_not_vendored`, with its licence and source, never `no_parser_prior` (found 2026-11-28: nine Genesis languages the manifest holds were reported as having no prior because this door never looked).
+  const dir = priorsHome().dir, cache = codecCacheDir(), places = [dir, cache].filter((d) => d && fs.existsSync(d)).map((d) => ({ d, files: fs.readdirSync(d) }));
+  const find = (pred) => { for (const { d, files } of places) { const f = files.find(pred); if (f) return { d, f }; } return null; };
+  const P = find((f) => f.startsWith(`ud-parser-${code}-`) && f.endsWith(".json.gz")), T = find((f) => f === `ud-tokenizer-${code}.json.gz`), pf = P?.f ?? null, tf = T?.f ?? null;
+  let g;
+  if (!P) { const row = manifestRow(dir, code);
+    g = row && row.redistribute === false ? { code, gap: "codec_not_vendored", licence: row.licence ?? null, treebank: row.treebank ?? null, why: `${code}'s codec is pointed at (${row.licence}, not redistributed) and is not in the codec cache ${cache}; vendor it on this machine with janus scripts/vendor-ud-codec.mjs ${code}` }
+      : { code, gap: "no_parser_prior", why: `no ud-parser-${code}-*.json.gz in ${dir ?? "the prior home"} or the codec cache, and the manifest does not point at one` }; }
+  else g = { code, parser: loadModel(await readJsonMaybeGz(path.join(P.d, pf))), tokenizer: T ? await readJsonMaybeGz(path.join(T.d, tf)) : null, prior: pf, from: P.d === dir ? "priors" : "codec-cache" };
+  // A MISSING TOKENIZER PRIOR IS SAID, NOT SILENT (found 2026-11-27: English has a parser prior and NO ud-tokenizer-eng, so "didn't", "dog's" and "U.S." reached a parser trained on split tokens unsplit). The gap is typed on the grammar;
+  // where the language's own adapter has a tokenizer that makes the treebank's tokens (ADAPTER_TOKENIZERS), it is used in the prior's place and the grammar says which. KHORA_UD_TOKENS=prior switches the adapter tokenizer off (the old behaviour, for comparison).
+  if (!g.gap && !g.tokenizer) { g.tokenizerGap = { gap: "tokenizer_absent", why: `no ud-tokenizer-${code}.json.gz in ${dir ?? "the prior home"}: tokens are cut on spaces and punctuation only` };
+    if (ADAPTER_TOKENIZERS[code] && process.env.KHORA_UD_TOKENS !== "prior") { const A = await import(ADAPTER_TOKENIZERS[code].module); g.adapterTokenize = (sent) => A.tokenize(sent).map((t) => t.form); g.tokenizerGap.filledBy = ADAPTER_TOKENIZERS[code].name; } }
   MODELS.set(code, g); return g;
 }
 // grammarForSync(code, { clitics, lexicon }): the same grammar, loaded WITHOUT awaiting, for a door that is not async (read-process.mjs readToWeft, through the-fold/fold-door.mjs). The files are read and parsed in place
@@ -73,7 +89,7 @@ export function cutsOf(g, text) {
 export function readingRows(g, text, { predicate = false } = {}) {   // predicate: opt-in repair, a clause with no verb gets the word the tagger finds closest to a verb (row.repaired = "predicate")
   const rows = []; let s = 0, cur = 0;
   for (const sent of sentences(text, "und", g.tokenizer)) {
-    const forms = tokenize(sent, g.tokenizer); if (!forms.length) continue;
+    const forms = g.adapterTokenize ? g.adapterTokenize(sent) : tokenize(sent, g.tokenizer); if (!forms.length) continue;
     const base = text.indexOf(sent, cur), b0 = base < 0 ? null : base; if (b0 != null) cur = b0 + sent.length;
     let c = 0;                                                         // each token's UTF-16 offsets in the text (null if the tokenizer changed the form and it cannot be found)
     const at = forms.map((f) => { const i = b0 == null ? -1 : sent.indexOf(f, c); if (i < 0) return null; c = i + f.length; return [b0 + i, b0 + c]; });
@@ -84,7 +100,7 @@ export function readingRows(g, text, { predicate = false } = {}) {   // predicat
   return rows;
 }
 // where pharos is: PHAROS_HOME, else a checkout beside this repo, else <repo>/pharos, else ~/Documents/pharos (the same places the gate looks)
-const pharosLib = () => [process.env.PHAROS_HOME, path.join(ROOT, "..", "pharos"), path.join(ROOT, "pharos"), path.join(os.homedir(), "Documents", "pharos")].filter(Boolean).map((p) => path.join(path.resolve(p), "lib", "pharos.mjs")).find((f) => fs.existsSync(f));
+export const pharosLib = () => [process.env.PHAROS_HOME, path.join(ROOT, "..", "pharos"), path.join(ROOT, "pharos"), path.join(os.homedir(), "Documents", "pharos")].filter(Boolean).map((p) => path.join(path.resolve(p), "lib", "pharos.mjs")).find((f) => fs.existsSync(f));
 /**
  * writeReading(text, { language, log, dir, writer }) -> { text: id, reading: id, written: [kinds], skipped: [kinds] } or { gap, why }
  * log / dir name the pharos log (PHAROS_LOG, PHAROS as the other doors); the writer is "khora".
