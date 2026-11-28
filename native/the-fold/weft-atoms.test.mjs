@@ -48,7 +48,9 @@ test("a text the entry's cut does not hold is refused, never silently re-parsed"
   assert.deepEqual(g.missed, ["a sentence the reader never cut"]);
 });
 test("a declared language with no stem filed gets a typed gap and NO parse (never English applied to it)", async () => {
-  const w = await read("Hello world, this is a test sentence.", { language: "tlh", rows: true });
+  // since 2026-11-28 the doors REFUSE it (native/tests/unknown-language.test.mjs); the typed gap and the absent parse are what a caller gets who asks for the degraded read
+  await assert.rejects(read("Hello world, this is a test sentence.", { language: "tlh", rows: true }), /has no stem filed/);
+  const w = await read("Hello world, this is a test sentence.", { language: "tlh", rows: true, allowDegraded: true });
   assert.equal("parse" in w, false);
   assert.ok(w.gaps.some((g) => g.gap === "no_parser") && w.gaps.some((g) => g.gap === "unknown_language"));
 });

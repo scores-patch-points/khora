@@ -167,3 +167,12 @@ files changed since the last record: native/the-fold/read-core.mjs, native/adapt
 
 ## 2026-11-28: round 32 (identity/novels/NOVELS-RESULTS-ROUND32.md): the role-collapse rung, opt-in readerOptions.roleCollapse (adapters/text/role-collapse.js, read-core.mjs after the pronoun rungs; name-convention.js gains supportOf; priors-shipped/role-collapse-eng.json its counts from GUM train). Off by default, the canonical read unchanged. Held-out: H2 and K hold; H1, H5 and H4 fail, so it stays opt-in.
 files changed since the last record: native/the-fold/read-core.mjs, native/adapters/text/name-convention.js, native/adapters/text/role-collapse.js, native/priors-shipped/role-collapse-eng.json
+
+## 2026-11-28: read-process.mjs assertPrimed: a declared language with no stem filed (gap unknown_language) is refused by both front doors instead of being read with the default English priors and returned as a read; allowDegraded / KHORA_ALLOW_DEGRADED=1 reads it degraded on purpose. native/tests/unknown-language.test.mjs fails on the old door. Reads of filed languages are unchanged.
+files changed since the last record: native/the-fold/read-process.mjs
+
+## 2026-11-28: read-process.mjs assertPrimed (amended): the missing-priors refusal comes first, so a read with no priors home still names the missing priors (one-door test 2); then a declared language with no stem filed is refused. weft-atoms.test.mjs's unknown-language test now states the new contract: refused by default; the typed gap and no parse on the degraded read.
+files changed since the last record: native/the-fold/read-process.mjs
+
+## 2026-11-28: language aliases (LanguageAliases@1, scripts/build-language-aliases.mjs, priors-shipped/language-aliases.json): 1,252 labels -> ISO 639-3 identity and stem, each with giver, scheme and asOf (LoC ISO 639-2 codes and names; 9 Zenodotus catalog labels declared by hand; 1 ambiguous key, ga, not aliased). language-grammar.js stemOf consults it only when the registry returns null (stemOfWithoutAliases), so no resolved label changes (native/tests/language-aliases.test.mjs checks every registry-resolved key); read-process.mjs's unknown-language refusal names what the label names.
+files changed since the last record: native/the-fold/read-process.mjs, native/the-fold/language-grammar.js, native/priors-shipped/language-aliases.json
