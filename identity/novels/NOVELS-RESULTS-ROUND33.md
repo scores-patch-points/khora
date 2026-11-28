@@ -4,7 +4,7 @@ Preregistration PREREG-ROUND33-FOLD.md 9337ed60 (2026-11-28T16:39:07Z); freeze F
 (master, sha256 ed955aa3…), heads written by udapi 0.5.2 `corefud.MoveHead` (a171dd27…): 30 documents, 136,770 characters, 7,909 gold
 mentions; 5,067 in chains of 2+ (named 15.0%, third-person pronoun 15.7%, speaker/addressee 25.2%, nominal 37.7%, other 6.5%). Giver: the
 official CorefUD scorer 4fd7b0e, head match, singletons ignored. A NEW ROW: not the CorefUD 1.3 file of rounds 24 and 30. Format self-test
-(gold as system): 99.65. Scorer lines: `identity/pronouns-multilingual/score/out/round33/` (generated, not committed).
+(gold as system): 99.65. Scorer lines: `identity/pronouns-multilingual/score/out/round33/` (the key and system files hold GUM text and are not committed).
 
 | arm | CoNLL F1 | MUC R / P | with singletons | chars/ms |
 |---|---|---|---|---|
