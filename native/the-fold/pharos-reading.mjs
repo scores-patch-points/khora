@@ -49,6 +49,20 @@ export async function grammarFor(code = "eng", { clitics = false, lexicon = fals
   const g = !pf ? { code, gap: "no_parser_prior", why: `no ud-parser-${code}-*.json.gz in ${dir ?? "the prior home"}` } : { code, parser: loadModel(await readJsonMaybeGz(path.join(dir, pf))), tokenizer: tf ? await readJsonMaybeGz(path.join(dir, tf)) : null, prior: pf };
   MODELS.set(code, g); return g;
 }
+// grammarForSync(code, { clitics, lexicon }): the same grammar, loaded WITHOUT awaiting, for a door that is not async (read-process.mjs readToWeft, through the-fold/fold-door.mjs). The files are read and parsed in place
+// (the compiled-index cache is async and is not used here), once per process and option set. The typed gaps are the same.
+import zlib from "node:zlib";
+const SYNC = new Map();
+export function grammarForSync(code = "eng", { clitics = false, lexicon = false } = {}) {
+  const key = `${code}|${clitics ? 1 : 0}|${lexicon ? 1 : 0}`; if (SYNC.has(key)) return SYNC.get(key);
+  const dir = priorsHome().dir, files = dir && fs.existsSync(dir) ? fs.readdirSync(dir) : [], gz = (f) => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, f))).toString("utf8"));
+  const pf = files.find((f) => f.startsWith(`ud-parser-${code}-`) && f.endsWith(".json.gz")), tf = files.find((f) => f === `ud-tokenizer-${code}.json.gz`);
+  let g; if (!pf) g = { code, gap: "no_parser_prior", why: `no ud-parser-${code}-*.json.gz in ${dir ?? "the prior home"}` };
+  else { const raw = gz(pf), named = lexicon && raw.meta?.lexicon ? path.join(dir, path.basename(raw.meta.lexicon)) : null, haveLex = named && fs.existsSync(named);
+    g = { code, parser: loadModel(raw, haveLex ? { lex: new Map(Object.entries(gz(path.basename(named)).forms)) } : {}), tokenizer: tf ? gz(tf) : null, prior: pf, ...(haveLex ? { lexicon: path.basename(named) } : named ? { lexiconGap: { gap: "lexicon_absent", named: raw.meta.lexicon } } : {}) };
+    if (clitics && !g.tokenizer) { const t = tokenizerFromContractions(dir, code); if (t) { g.tokenizer = t; g.tokenizerSource = t.source; } } }
+  SYNC.set(key, g); return g;
+}
 /** cutsOf(g, text) -> [[start, end], ...]: where khora's one sentence cut falls in the text (an observation: the offsets only) */
 export function cutsOf(g, text) {
   const out = []; let cur = 0;

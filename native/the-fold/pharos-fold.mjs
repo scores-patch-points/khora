@@ -14,7 +14,7 @@
 // pass over an unchanged log costs a lookup. A language with no pronoun register, or no rows in the log, is a typed gap in the result.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { pathToFileURL, fileURLToPath } from "node:url";
 import { beingsFromRows, speakersFromRows, nominalsFromRows, neuterFromRows, constructsFromRows, nestedNames } from "./fold-coref.mjs"; import { canonicalReaderOptions } from "./read-process.mjs"; import { resolvePronounsByPresence } from "../adapters/text/pronouns.js";
-import { TEXT_KIND, READING_KIND, CUTS_KIND, REFERENTS_KIND, LATEST, sha16, grammarFor, readingRows, cutsOf } from "./pharos-reading.mjs"; import { episodesByCarry, episodesBySurprise, groupOfSentence, blockAt } from "./fold-episodes.mjs"; import { packRows, unpackRows, PACK_SCHEMA } from "./reading-pack.mjs";
+import { TEXT_KIND, READING_KIND, CUTS_KIND, REFERENTS_KIND, LATEST, sha16, grammarFor, readingRows, cutsOf } from "./pharos-reading.mjs"; import { episodesByCarry, episodesBySurprise, groupOfSentence, blockAt, blocksOfText } from "./fold-episodes.mjs"; import { packRows, unpackRows, PACK_SCHEMA } from "./reading-pack.mjs";
 export const MARKS_KIND = "text-marks";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const pharosLib = () => [process.env.PHAROS_HOME, path.join(ROOT, "..", "pharos"), path.join(ROOT, "pharos"), path.join(os.homedir(), "Documents", "pharos")].filter(Boolean).map((p) => path.join(path.resolve(p), "lib", "pharos.mjs")).find((f) => fs.existsSync(f));
@@ -124,6 +124,18 @@ export function unpackReferents(buffer, text = null) {
 export function referentsOf(P, h, entry, text = null) {
   if (!entry?.body?.blob) return entry?.body ?? null;
   const pack = P.getBlob(h, entry.body.blob); return pack ? { ...unpackReferents(pack, text), ...(entry.body.same ? { same: entry.body.same } : {}), ...(entry.body.relative ? { relative: entry.body.relative } : {}), ...(entry.body.episodes ? { episodes: entry.body.episodes } : {}), fold: entry.body.fold } : null;
+}
+
+// THE CANONICAL FOLD (2026-11-28): the one place that says which encoding and which kinds the fold uses, so every door uses the same. It is the configuration round 35 measured (identity/novels/NOVELS-RESULTS-ROUND35.md:
+// 52.65 CoNLL on GUM test against round 34's 48.08 and the read's 30.35); round 36's additions (speakers by declared turn, episodes) were falsified there and are NOT in it. Change it here, with a round, never in a caller.
+export const CANONICAL_FOLD = Object.freeze({ codec: Object.freeze({ clitics: true, lexicon: true }), kinds: Object.freeze({ speakers: true, nominals: "head", compounds: true, neuter: Object.freeze({ window: 2 }), admit: true, constructs: Object.freeze({ appositions: true }) }), round: "35" });
+/** foldText(text, { language, log, dir, writer, source, blocks }) -> { marks, sha, rows, written, fold: { written, reused, gaps } } | { gap, why }
+ *  THE FOLD'S OWN DOOR: one text in, its packed marks and its packed, scoped referents left in the pharos log named, under the canonical fold. `blocks` defaults to what the text declares by layout (fold-episodes.mjs blocksOfText).
+ *  Reading the same text again writes nothing. A caller that wants another configuration calls writeMarks and writeFoldReferents itself and says so. */
+export async function foldText(text, { language = "eng", log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", source = null, blocks = undefined } = {}) {
+  const m = await writeMarks(text, { language, log, dir, writer, source, codec: CANONICAL_FOLD.codec, blocks: blocks === undefined ? blocksOfText(text) : blocks }); if (m.gap) return m;
+  const f = await writeFoldReferents({ log, dir, writer, language, only: [m.sha], textOf: () => text, kinds: CANONICAL_FOLD.kinds, compact: true });
+  return { ...m, fold: { written: f.written, reused: f.reused, gaps: f.gaps } };
 }
 
 /** writeMarks(text, { language, log, dir, writer, source }) -> { marks: id, sha, rows, bytes, written } | { gap, why }

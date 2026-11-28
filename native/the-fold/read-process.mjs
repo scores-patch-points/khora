@@ -12,6 +12,7 @@
 import { readWith } from "./read-core.mjs";
 import { IS_NODE, priorsHome } from "./prior-source.mjs";
 import { assertPharos, recordRead } from "./pharos-gate.mjs";
+import "./fold-door.mjs";   // registers the fold with the gate: every read that is written into the pharos also leaves its encoding and its fold there (2026-11-28)
 import { languageOfLabel } from "./language-grammar.js";   // the refusal names what a label names (LanguageAliases@1)
 import { presenceOptionsFor } from "../adapters/text/pronoun-registers.js";
 import { PRONOUN_GUESS_DIALS } from "../adapters/text/pronoun-presence-chosen.js";
