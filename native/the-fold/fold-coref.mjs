@@ -12,13 +12,38 @@
 // counted (`ambiguous`), a line held open for whoever judges identity (penelope), not a guess.
 // What it is: khora's NOMINATION of the named beings. Pronouns and descriptions are not bound here: janus lists every candidate
 // (janus organs/binding-evidence.mjs) and penelope commits or holds (penelope organs/anaphor-commit.mjs).
-import crypto from "node:crypto";
+// `names: "whole"` (2026-11-28, OFF by default; EXPLORATORY): beingsFromRows(rows, { names: "whole", language | nameParts }) keys a being by its WHOLE name instead (the-fold/fold-names.mjs, which says what a whole name
+// is) and adds `aliases`. Absent, nothing here changes. MEASUREMENT SWITCH (not an interface): with no `names` option given, the environment FOLD_NAMES=whole turns it on and FOLD_NAMES_LANG (e.g. en) names the
+// language whose name-parts prior is read, so a harness that calls beingsFromRows(rows) through pharos-fold.mjs can be scored with it; unset, the output is what it was.
+import crypto from "node:crypto"; import { wholeNameBeings } from "./fold-names.mjs";
 const PART = new Set(["flat", "flat:name", "compound"]);
 const sha16 = (s) => crypto.createHash("sha256").update(s, "utf8").digest("hex").slice(0, 16);
 const runIn = (short, long) => { for (let i = 0; i + short.length <= long.length; i++) { let ok = true; for (let j = 0; j < short.length; j++) if (short[j] !== long[i + j]) { ok = false; break; } if (ok) return true; } return false; };
 
-export function beingsFromRows(rows) {
+// eachSentenceRuns(rows, cb): the name runs of each sentence, in the order beingsFromRows admits them (by the name's head token): cb(sent, [{ head, toks, lo, hi }]) with lo..hi the run's first and last token ids.
+function eachSentenceRuns(rows, cb) {
+  let i = 0;
+  while (i < rows.length) {                                   // one sentence at a time: rows of a sentence are contiguous and their ids count from 1
+    let j = i; while (j < rows.length && rows[j].s === rows[i].s) j++;
+    const sent = rows.slice(i, j), taken = new Set(), runs = [];
+    const partOf = (r) => { const h = r.head > 0 ? sent[r.head - 1] : null; return r.upos === "PROPN" && PART.has(r.deprel) && h?.upos === "PROPN" ? h : null; };
+    const top = (r) => { let c = r; for (let n = 0; n < 32; n++) { const h = partOf(c); if (!h) break; c = h; } return c; };
+    for (const r of sent) {
+      if (r.upos !== "PROPN" || taken.has(r.id) || top(r) !== r) continue;
+      let lo = r.id, hi = r.id;                                 // the contiguous run of this name's own parts around its head
+      while (lo > 1 && sent[lo - 2].upos === "PROPN" && top(sent[lo - 2]) === r) lo--;
+      while (hi < sent.length && sent[hi].upos === "PROPN" && top(sent[hi]) === r) hi++;
+      const toks = sent.slice(lo - 1, hi); for (const t of toks) taken.add(t.id);
+      runs.push({ head: r, toks, lo, hi });
+    }
+    cb(sent, runs); i = j;
+  }
+}
+export function beingsFromRows(rows, opts = undefined) {
   if (!Array.isArray(rows)) throw new TypeError("beingsFromRows: rows must be the reader's rows");
+  const names = opts?.names ?? (typeof process !== "undefined" ? process.env?.FOLD_NAMES : undefined) ?? null;
+  if (names === "whole") return wholeNameBeings(rows, { nameParts: opts?.nameParts ?? null, language: opts?.language ?? (opts?.names ? null : process.env?.FOLD_NAMES_LANG ?? null), eachSentenceRuns, sha16, runIn });
+  if (names != null && names !== "") throw new TypeError('beingsFromRows: names is "whole" or absent');
   const beings = [], byKey = new Map(), mentions = []; let ambiguous = 0, unaddressed = 0;
   const admit = (lemmas, at, end, s) => {
     const key = lemmas.join("\u0001"); let b = byKey.get(key);
@@ -32,24 +57,11 @@ export function beingsFromRows(rows) {
     }
     b.spans.push([at, end]); mentions.push({ being: b.ref, at, end, s });
   };
-  let i = 0;
-  while (i < rows.length) {                                   // one sentence at a time: rows of a sentence are contiguous and their ids count from 1
-    let j = i; while (j < rows.length && rows[j].s === rows[i].s) j++;
-    const sent = rows.slice(i, j), taken = new Set();
-    const partOf = (r) => { const h = r.head > 0 ? sent[r.head - 1] : null; return r.upos === "PROPN" && PART.has(r.deprel) && h?.upos === "PROPN" ? h : null; };
-    const top = (r) => { let c = r; for (let n = 0; n < 32; n++) { const h = partOf(c); if (!h) break; c = h; } return c; };
-    for (const r of sent) {
-      if (r.upos !== "PROPN" || taken.has(r.id) || top(r) !== r) continue;
-      let lo = r.id, hi = r.id;                                 // the contiguous run of this name's own parts around its head
-      while (lo > 1 && sent[lo - 2].upos === "PROPN" && top(sent[lo - 2]) === r) lo--;
-      while (hi < sent.length && sent[hi].upos === "PROPN" && top(sent[hi]) === r) hi++;
-      const toks = sent.slice(lo - 1, hi); for (const t of toks) taken.add(t.id);
-      if (toks.some((t) => t.at == null)) { unaddressed++; continue; }
-      if (toks.some((t) => t.lemma == null)) throw new TypeError("beingsFromRows: a name has no lemma: rows unpacked from marks need the text they point into (unpackRows(pack, text))");
-      admit(toks.map((t) => String(t.lemma ?? "")), toks[0].at, toks.at(-1).end, r.s);
-    }
-    i = j;
-  }
+  eachSentenceRuns(rows, (sent, runs) => { for (const { head: r, toks } of runs) {
+    if (toks.some((t) => t.at == null)) { unaddressed++; continue; }
+    if (toks.some((t) => t.lemma == null)) throw new TypeError("beingsFromRows: a name has no lemma: rows unpacked from marks need the text they point into (unpackRows(pack, text))");
+    admit(toks.map((t) => String(t.lemma ?? "")), toks[0].at, toks.at(-1).end, r.s);
+  } });
   return { beings: beings.map((b) => ({ ref: b.ref, key: b.key, names: b.names, spans: b.spans })), mentions, counts: { beings: beings.length, mentions: mentions.length, ambiguous, unaddressed } };
 }
 
