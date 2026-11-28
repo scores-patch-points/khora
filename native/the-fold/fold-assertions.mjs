@@ -38,3 +38,17 @@ export function movementOf(assertions, { alpha = 1 } = {}) {
     out.push({ ...a, bits: +m.bayes.toFixed(3), surprisal: +m.surprisal.toFixed(3), ...(verdict ? { verdict } : {}), grain: "lemma" }); }
   return out;
 }
+/** factsOfReferents(rows, body, { scope, stem }) -> Map ref -> { ref, key, kind, gender: [..], number: [..], assertions: [{ type, value, frameKey }], sameKeys: [..] }
+ *  WHAT ONE TEXT HOLDS ABOUT EACH OF ITS REFERENTS, as facts another shift can compare without the text (the audience, 2026-11-28): the referent's key inside its own text (the-fold/pharos-fold.mjs keyOfRef: the id with
+ *  its text's scope taken off; a key is NOT an identity), the Gender and Number its own mentions and the pronouns bound to it carry in their rows, every typed assertion (above), and the keys of referents the parse
+ *  states are the same thing (an apposition). Read off rows and the fold's body only. */
+export function factsOfReferents(rows, body, { scope = body?.scope ?? null, stem = "eng" } = {}) {
+  const keyOf = (ref) => (scope && typeof ref === "string" && ref.startsWith(`ref:${scope}:`) ? `ref:${ref.slice(5 + scope.length)}` : ref), rowAt = new Map(rows.filter((r) => r.at != null).map((r) => [r.at, r])), refAt = new Map(), out = new Map();
+  const get = (r) => out.get(r.ref) ?? out.set(r.ref, { ref: r.ref, key: keyOf(r.ref), kind: r.kind ?? (String(keyOf(r.ref)).split(":")[1] ?? null), gender: new Set(), number: new Set(), assertions: [], sameKeys: new Set() }).get(r.ref);
+  for (const r of body.referents ?? []) { const f = get(r); for (const [a, b] of r.spans ?? []) { refAt.set(a, r.ref); let last = null; for (const x of rows) if (x.at != null && x.at >= a && x.end <= b && (x.upos === "NOUN" || x.upos === "PROPN" || x.upos === "PRON")) last = x; const n = feat(last, "Number"); if (n) f.number.add(n); } }
+  for (const x of [...(body.guess ?? []), ...(body.neuter ?? [])]) { refAt.set(x.at[0], x.ref); const f = out.get(x.ref), r = rowAt.get(x.at[0]); if (!f || !r) continue; const g = feat(r, "Gender"), n = feat(r, "Number"); if (g) f.gender.add(g); if (n) f.number.add(n); }
+  for (const a of assertionsFromRows(rows, refAt, { stem })) out.get(a.ref)?.assertions.push({ type: a.type, value: a.value, frameKey: a.frameKey });
+  for (const [p, q] of body.same ?? []) { out.get(p)?.sameKeys.add(keyOf(q)); out.get(q)?.sameKeys.add(keyOf(p)); }
+  for (const f of out.values()) { f.gender = [...f.gender].sort(); f.number = [...f.number].sort(); f.sameKeys = [...f.sameKeys].sort(); }
+  return out;
+}
