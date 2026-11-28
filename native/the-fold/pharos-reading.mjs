@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { loadModel, analyse, tagWithPredicate, readJsonMaybeGz } from "../adapters/text/ud-parser.js";
+import { loadModel, analyse, tagWithPredicate, readJsonMaybeGz, loadLexiconFile, openModelFile } from "../adapters/text/ud-parser.js";
 import { sentences, tokenize } from "../adapters/text/ud-tokenizer.js";
 import { priorsHome } from "./prior-source.mjs";
 
@@ -23,7 +23,26 @@ const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && ty
 export const TEXT_KIND = "text", READING_KIND = "text-reading", REFERENTS_KIND = "text-referents", CUTS_KIND = "text-cuts", LATEST = "descent";
 const MODELS = new Map();
 /** the parser (and tokenizer) prior for a language, from the prior door's home; a typed gap when absent */
-export async function grammarFor(code = "eng") {
+// CLITICS (2026-11-28, PREREG-ROUND35; opt-in `{ clitics: true }`, off: byte-identical to before). A language whose treebank taught no tokenizer prior is cut on spaces and punctuation only, so English "I'm", "it's", "don't" reach
+// the parser as one token each: the pronoun is lost and the parser, trained on split tokens, reads the rest of the clause worse. The split is already a measured prior, the one the canonical read's ear uses: janus
+// priors/contractions-<stem>.json (ContractionPrior@1, from the treebank's own multi-word and glued tokens: each bound suffix with the precision of its peel rule). Its suffixes become the tokenizer's suffix clitics (the written
+// characters are kept, so every piece still has its address), only those the prior marks as written with their own boundary; its whole-word splits that write no apostrophe ("cannot") become multi-word splits. Nothing is listed here: the prior is read.
+function tokenizerFromContractions(dir, code) {
+  const f = dir && path.join(dir, `contractions-${code}.json`); if (!f || !fs.existsSync(f)) return null;
+  const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.schema !== "ContractionPrior@1") return null;
+  const hyphenClitics = (j.suffixes ?? []).filter((x) => x.marked === true).map((x) => x.affix).filter((a) => typeof a === "string" && a.length),   // only an affix the prior calls MARKED (its boundary is written: an apostrophe): an unmarked one ("k" after a number) holds only for its host class, which a tokenizer cannot see
+    plain = (w) => !w.includes("'") && !w.includes("\u2019");
+  const mwt = Object.fromEntries(Object.entries(j.splits ?? {}).filter(([k, v]) => plain(k) && v.every(plain) && v.join("") === k));   // only a split that is a cut of the written word keeps every piece addressable
+  return { hyphenClitics, mwt, source: `contractions-${code}.json (ContractionPrior@1)` };
+}
+// THE LEXICON THE PRIOR WAS TRAINED WITH (2026-11-28, PREREG-ROUND35; opt-in `{ lexicon: true }`). A parser prior's meta names the lexicon its tagger was trained with (English: priors/unimorph-eng-pos.json.gz) and its recorded scores
+// were measured with it. This loader read the prior WITHOUT it (the canonical read's adapters/text/grammar-en.js loads it), so the fold's rows came from a tagger missing an input it was fitted to. With the option the lexicon is
+// loaded from the same prior home when the meta names one and the file is there; when it is named and absent the grammar says so (`lexiconGap`), never silently.
+export async function grammarFor(code = "eng", { clitics = false, lexicon = false } = {}) {
+  if (lexicon) { const key = `${code}\u0000lexicon${clitics ? "\u0000clitics" : ""}`; if (MODELS.has(key)) return MODELS.get(key); const base = await grammarFor(code, { clitics }); if (base.gap) return base;
+    const dir = priorsHome().dir, opened = await openModelFile(path.join(dir, base.prior)), named = opened.meta?.lexicon ? path.join(dir, path.basename(opened.meta.lexicon)) : null, raw = { meta: opened.meta };   // openModelFile: the compiled feature index when it is cached (ud-parser.js), so a later start does not rebuild it
+    const out = named && fs.existsSync(named) ? { ...base, parser: opened.load({ lex: await loadLexiconFile(named) }), lexicon: path.basename(named) } : { ...base, ...(named ? { lexiconGap: { gap: "lexicon_absent", named: raw.meta.lexicon } } : {}) }; MODELS.set(key, out); return out; }
+  if (clitics) { const key = `${code}\u0000clitics`; if (MODELS.has(key)) return MODELS.get(key); const g = await grammarFor(code); const t = g.gap || g.tokenizer ? null : tokenizerFromContractions(priorsHome().dir, code); const out = t ? { ...g, tokenizer: t, tokenizerSource: t.source } : g; MODELS.set(key, out); return out; }
   if (MODELS.has(code)) return MODELS.get(code);
   const dir = priorsHome().dir, files = dir && fs.existsSync(dir) ? fs.readdirSync(dir) : [];
   const pf = files.find((f) => f.startsWith(`ud-parser-${code}-`) && f.endsWith(".json.gz")), tf = files.find((f) => f === `ud-tokenizer-${code}.json.gz`);

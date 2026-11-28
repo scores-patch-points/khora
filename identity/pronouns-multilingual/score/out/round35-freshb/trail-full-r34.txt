@@ -1,0 +1,10 @@
+== trail-full-r34: head match, singletons ignored
+muc
+Recall: 54.77  Precision: 61.54  F1: 57.96
+bcub
+Recall: 41.26  Precision: 49.94  F1: 45.19
+ceafe
+Recall: 35.71  Precision: 43.08  F1: 39.05
+CoNLL score: 47.40
+== singletons INCLUDED
+CoNLL score: 45.36

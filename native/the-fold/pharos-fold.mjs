@@ -13,7 +13,7 @@
 // THE TRACE IS THE MEMORY: a text whose live text-referents entry already has this body is not folded again (counted `reused`), so a second
 // pass over an unchanged log costs a lookup. A language with no pronoun register, or no rows in the log, is a typed gap in the result.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { pathToFileURL, fileURLToPath } from "node:url";
-import { beingsFromRows, speakersFromRows, nominalsFromRows, neuterFromRows } from "./fold-coref.mjs"; import { canonicalReaderOptions } from "./read-process.mjs"; import { resolvePronounsByPresence } from "../adapters/text/pronouns.js";
+import { beingsFromRows, speakersFromRows, nominalsFromRows, neuterFromRows, constructsFromRows, nestedNames } from "./fold-coref.mjs"; import { canonicalReaderOptions } from "./read-process.mjs"; import { resolvePronounsByPresence } from "../adapters/text/pronouns.js";
 import { TEXT_KIND, READING_KIND, CUTS_KIND, REFERENTS_KIND, LATEST, sha16, grammarFor, readingRows, cutsOf } from "./pharos-reading.mjs"; import { packRows, unpackRows, PACK_SCHEMA } from "./reading-pack.mjs";
 export const MARKS_KIND = "text-marks";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -41,10 +41,19 @@ export function foldReferents({ text, rows, cuts, language = "eng", kinds = null
   if (gd) { const g = resolvePronounsByPresence(sentences, mentions, { ...pp, ...gd, ...common }); out.guess = g.bindings.map((b) => ({ at: [b.offset, b.offset + b.pronoun.length], ref: b.referentId, confident: chosen.get(b.offset) === b.referentId })); }
   for (const g of r.gaps ?? []) out.fold.gaps.push(g);
   if (kinds) {
-    out.fold.kinds = kinds; const add = (ref, kind, span) => { let x = byRef.get(ref); if (!x) { x = { ref, face: null, kind, spans: [], pronouns: [] }; byRef.set(ref, x); out.referents.push(x); } x.spans.push(span); };
+    out.fold.kinds = kinds; const add = (ref, kind, span) => { let x = byRef.get(ref); if (!x) { x = { ref, face: null, kind, spans: [], pronouns: [] }; byRef.set(ref, x); out.referents.push(x); } if (!x.spans.some((q) => q[0] === span[0])) x.spans.push(span); return x; };
     if (kinds.speakers) for (const m of speakersFromRows(rows).mentions) add(m.being, "speaker", [m.at, m.end]);
-    let nominal = null; if (kinds.nominals) { nominal = nominalsFromRows(rows, { rule: kinds.nominals }); const keep = new Set(nominal.referents.filter((x) => !x.single).map((x) => x.ref)); for (const m of nominal.mentions) if (keep.has(m.being)) add(m.being, "nominal", [m.at, m.end]); }
-    if (kinds.neuter) { const persons = new Set(out.guess.map((g) => g.ref)); const pool = [...(nominal?.mentions ?? []), ...B.mentions.map((m) => ({ ...m, number: "", subject: false }))]; out.neuter = neuterFromRows(rows, pool, { window: kinds.neuter.window ?? 2, exclude: kinds.neuter.things === true ? persons : new Set() }).bindings.map((x) => ({ at: x.at, ref: x.ref })); }
+    if (kinds.nested) for (const m of nestedNames(rows, B)) { const x = byRef.get(m.being); if (x && !x.spans.some((q) => q[0] === m.at && q[1] === m.end)) x.spans.push([m.at, m.end]); }
+    let nominal = null; if (kinds.nominals) { nominal = nominalsFromRows(rows, { rule: kinds.nominals, compounds: kinds.compounds === true }); const keep = new Set(nominal.referents.filter((x) => !x.single).map((x) => x.ref)); for (const m of nominal.mentions) if (keep.has(m.being)) add(m.being, "nominal", [m.at, m.end]); }
+    // which referent stands at a token: a name's every token, a noun's own (a noun met once is known here though not yet listed)
+    const at = new Map(); for (const m of nominal?.mentions ?? []) at.set(m.at, { ref: m.being, span: [m.at, m.end], kind: "nominal" }); for (const r of rows) if (r.at != null && r.upos === "PROPN") { const m = B.mentions.find((x) => x.at <= r.at && r.end <= x.end); if (m) at.set(r.at, { ref: m.being, span: [m.at, m.end], kind: null }); }
+    const admit = (x) => { if (x.kind === "nominal") add(x.ref, "nominal", x.span); return x.ref; };   // ADMIT (kinds.admit): a noun met once becomes a listed referent when something else in the rows is found to be it
+    if (kinds.neuter) { const persons = new Set(out.guess.map((g) => g.ref)); const pool = [...(nominal?.mentions ?? []), ...B.mentions.map((m) => ({ ...m, number: "", subject: false }))]; out.neuter = neuterFromRows(rows, pool, { window: kinds.neuter.window ?? 2, exclude: kinds.neuter.things === true ? persons : new Set(), gendered: kinds.neuter.gendered ? new Set(out.held.filter((h) => !out.guess.some((g) => g.at[0] === h.at[0])).map((h) => h.at[0])) : null }).bindings.map((x) => ({ at: x.at, ref: x.ref }));
+      if (kinds.admit) for (const n of out.neuter) { const m = (nominal?.mentions ?? []).find((q) => q.being === n.ref); if (m && !byRef.has(n.ref)) add(n.ref, "nominal", [m.at, m.end]); } }
+    // THE PRECISE CONSTRUCTS (kinds.constructs: { relatives, appositions }): identity the parse states. A relative pronoun is a mention of its noun's referent; an apposition makes two referents one (`same`: pairs a reader merges).
+    if (kinds.constructs) { const C = constructsFromRows(rows); out.fold.constructs = { relatives: 0, appositions: 0 };
+      if (kinds.constructs.relatives) for (const r of C.relatives) { const x = at.get(r.nounAt); if (!x) continue; const ref = kinds.admit ? admit(x) : x.ref; if (!byRef.has(ref)) continue; (out.relative ??= []).push({ at: [r.at, r.end], ref }); out.fold.constructs.relatives++; }
+      if (kinds.constructs.appositions) for (const a of C.appositions) { const x = at.get(a.at), y = at.get(a.headAt); if (!x || !y || x.ref === y.ref) continue; if (kinds.admit) { admit(x); admit(y); } if (!byRef.has(x.ref) || !byRef.has(y.ref)) continue; (out.same ??= []).push([y.ref, x.ref]); out.fold.constructs.appositions++; } }
   }
   return { body: out };
 }
@@ -94,7 +103,7 @@ export function unpackReferents(buffer, text = null) {
 /** referentsOf(P, h, entry, text) -> the entry's referents in the canonical shape, whether it holds them as JSON or as a Referents@1 blob. */
 export function referentsOf(P, h, entry, text = null) {
   if (!entry?.body?.blob) return entry?.body ?? null;
-  const pack = P.getBlob(h, entry.body.blob); return pack ? { ...unpackReferents(pack, text), fold: entry.body.fold } : null;
+  const pack = P.getBlob(h, entry.body.blob); return pack ? { ...unpackReferents(pack, text), ...(entry.body.same ? { same: entry.body.same } : {}), ...(entry.body.relative ? { relative: entry.body.relative } : {}), fold: entry.body.fold } : null;
 }
 
 /** writeMarks(text, { language, log, dir, writer, source }) -> { marks: id, sha, rows, bytes, written } | { gap, why }
@@ -103,14 +112,14 @@ export function referentsOf(P, h, entry, text = null) {
  *  addresses; not the text) and one entry that names it:
  *    text-marks  INS·Figure  addr marks:<sha16(text)>  body { source, language, parser, rows, cuts, blob, bytes, pack }   latest by descent
  *  The text is not written: `source` says where it lives (a document address); a fold that needs a form opens the text there. */
-export async function writeMarks(text, { language = "eng", log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", source = null } = {}) {
+export async function writeMarks(text, { language = "eng", log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", source = null, codec = null } = {}) {
   const lib = pharosLib(); if (!lib) return { gap: "no_pharos", why: "pharos was not found (set PHAROS_HOME)" };
-  const g = await grammarFor(language); if (g.gap) return g;
+  const g = await grammarFor(language, codec ?? {}); if (g.gap) return g;   // codec (PREREG-ROUND35): { clitics, lexicon }, the options pharos-reading.mjs grammarFor takes; what ran is written in the entry
   const P = await import(pathToFileURL(lib).href), h = P.open(log, { writer, ...(dir ? { dir } : {}) });
   if (typeof P.latestOf !== "function") return { gap: "pharos_without_latest", why: "this pharos has no latestOf; update the pharos checkout" };
   if (P.latestRuleOf(h, MARKS_KIND).rule !== LATEST) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${MARKS_KIND}`, body: { name: MARKS_KIND, cell: "INS·Figure", why: "the codec's rows for a text, packed with their addresses and without the text: nominations by the UD parser prior, not definitions", schema: { latest: LATEST } } });
   const sha = sha16(text), rows = readingRows(g, text), pack = packRows(rows), blob = P.putBlob(h, pack);
-  const body = { source: source ?? `text:${sha}`, language, parser: g.prior, rows: rows.length, cuts: cutsOf(g, text), blob, bytes: pack.length, pack: PACK_SCHEMA };
+  const body = { source: source ?? `text:${sha}`, language, parser: g.prior, ...(g.lexicon ? { lexicon: g.lexicon } : {}), ...(g.tokenizerSource ? { tokenizer: g.tokenizerSource } : {}), rows: rows.length, cuts: cutsOf(g, text), blob, bytes: pack.length, pack: PACK_SCHEMA };
   const prev = P.latestOf(h, { kind: MARKS_KIND, addr: `marks:${sha}` }); if (!prev.gap && !prev.contested && prev.entries[0] && canon(prev.entries[0].body) === canon(body)) return { marks: prev.entries[0].id, sha, rows: rows.length, bytes: pack.length, written: false };
   const e = P.weave(h, { cell: "INS·Figure", kind: MARKS_KIND, addr: `marks:${sha}`, body, basis: { door: "the-fold/pharos-reading.mjs#readingRows, packed by reading-pack.mjs (the encoding only: no cast, no binding)", nominated: g.prior } });
   return { marks: e.id, sha, rows: rows.length, bytes: pack.length, written: true };
@@ -137,7 +146,7 @@ export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold
         const text = textOf(sha, mk.entry), pack = P.getBlob(h, mk.entry.body.blob); if (typeof text !== "string" || !pack) { out.gaps.push({ text: sha, gap: typeof text !== "string" ? "no_text_at_source" : "blob_missing" }); continue; }
         const r = foldReferents({ text, rows: [...unpackRows(pack, text)], cuts: mk.entry.body.cuts, language: language ?? mk.entry.body.language ?? "eng", kinds }); if (r.gap) { out.gaps.push({ text: sha, gap: r.gap }); continue; }
         // COMPACT (`compact: true`): the entry names a Referents@1 blob (who is mentioned where; the held spectrum is not stored, it is folded again on ask) instead of holding the JSON body.
-        let body = r.body; if (compact) { const pk = packReferents(r.body), blob = P.putBlob(h, pk); body = { blob, bytes: pk.length, pack: REFERENTS_PACK, referents: r.body.referents.length, mentions: r.body.referents.reduce((n, x) => n + x.spans.length, 0) + (r.body.guess?.length ?? 0) + (r.body.neuter?.length ?? 0), held: "not stored: a function of the marks, folded again on ask", fold: r.body.fold }; }
+        let body = r.body; if (compact) { const pk = packReferents(r.body), blob = P.putBlob(h, pk); body = { blob, bytes: pk.length, pack: REFERENTS_PACK, referents: r.body.referents.length, mentions: r.body.referents.reduce((n, x) => n + x.spans.length, 0) + (r.body.guess?.length ?? 0) + (r.body.neuter?.length ?? 0), held: "not stored: a function of the marks, folded again on ask", ...(r.body.same?.length ? { same: r.body.same } : {}), ...(r.body.relative?.length ? { relative: r.body.relative } : {}), fold: r.body.fold }; }
         if (prev.entry && canon(prev.entry.body) === canon(body)) { out.reused++; continue; }
         P.weave(h, { cell: "INS·Figure", kind: REFERENTS_KIND, addr: `referents:${sha}`, body, of: [mk.entry.id], basis: { by: "khora.fold", note: "folded from the latest text-marks entry at this address (pharos latestOf, by descent), cited in `of`, opened against the text at its source; no reader ran" } }); out.written++; continue; } }
     const t = ask(TEXT_KIND, `text:${sha}`), rd = ask(READING_KIND, `reading:${sha}`), ct = ask(CUTS_KIND, `cuts:${sha}`), prev = ask(REFERENTS_KIND, `referents:${sha}`);
