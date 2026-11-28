@@ -17,11 +17,12 @@ const W = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..")
 const J = await import(sib("janus", "native", "organs", "binding-evidence.mjs")), PW = await import(sib("penelope", "organs", "anaphor-weigh.mjs"));
 const { makeSaliencePrior } = await import(W + "/native/adapters/text/salience-prior.js"), { nominalsFromRows } = await import(W + "/native/the-fold/fold-coref.mjs"), { canonicalReaderOptions } = await import(W + "/native/the-fold/read-process.mjs");
 const SAL = makeSaliencePrior(), O = canonicalReaderOptions(), PRIOR = JSON.parse(fs.readFileSync(W + "/native/adapters/text/name-prior/eng.json", "utf8")), HF = W + "/native/adapters/text/name-prior/person-kind-hyper-eng.json", HYPER = fs.existsSync(HF) ? JSON.parse(fs.readFileSync(HF, "utf8")) : null;
-const TOT = Object.values(PRIOR.words).reduce((a, [p, o]) => [a[0] + p, a[1] + o], [0, 0]), ON = new Set((process.env.WEIGH_LAYERS ?? "salience,gender,person,hyper,trials").split(",").filter(Boolean)), CORE = new Set(["nsubj", "obj", "iobj"]);
+const TOT = Object.values(PRIOR.words).reduce((a, [p, o]) => [a[0] + p, a[1] + o], [0, 0]), ON_ENV = new Set((process.env.WEIGH_LAYERS ?? "salience,gender,person,hyper,trials").split(",").filter(Boolean)), CORE = new Set(["nsubj", "obj", "iobj"]);
 const GENDER_RATE = { right: 68, of: 77 }, role3 = (r) => (r === "nsubj" ? "S" : r === "obj" || r === "iobj" ? "O" : "X"), best = (a, b) => ("SOX-".indexOf(a) <= "SOX-".indexOf(b) ? a : b);
 export const stats = { pronouns: 0, answered: 0, alone: 0, among: 0, none: 0, changed: 0, toNominal: 0, fallen: 0, hyper: HYPER ? "present" : "absent" };
 
-export function weighPronouns({ text, rows, body, language = "eng" }) {
+export function weighPronouns({ text, rows, body, language = "eng", layers = null, trace = null }) {   // layers: a list overriding WEIGH_LAYERS for this call; trace: an array that receives one record per pronoun weighed
+  const ON = layers ? new Set(layers) : ON_ENV;
   const names = body.referents.filter((r) => !r.kind), cast = names.map((r) => ({ ref: r.ref, surface: r.face, mentionSpans: r.spans }));
   let gender = new Map(); try { const gf = O.genderPrior(language); if (typeof gf === "function") gender = gf({ text, cast }) ?? new Map(); } catch { gender = new Map(); }
   let np = new Set(); try { const nf = O.namePersonhood(language); if (typeof nf === "function") np = new Set(nf({ text, cast }) ?? []); } catch { np = new Set(); }
@@ -34,7 +35,7 @@ export function weighPronouns({ text, rows, body, language = "eng" }) {
       const m = C.get(ref) ?? C.set(ref, { ref, slots: ["-", "-", "-"], mentions: 0, trials: [], head: null }).get(ref); (c.slots ?? []).forEach((s, j) => { m.slots[j] = best(s, m.slots[j]); }); m.mentions += c.mentions ?? 0;
       if (c.ref.being) { m.head = c.head ?? m.head; if (ON.has("trials")) m.trials.push({ rule: "number-mismatch", failed: c.agreement?.number === "mismatch", from: "janus.binding" }); }
       if (ON.has("trials")) m.trials.push({ rule: "disjoint-reference", failed: c.clauseMate === true && !a.reflexive && !a.possessive && CORE.has(a.role) && CORE.has(c.role), from: "janus.binding" }); }
-    if (!C.size) { stats.none++; continue; }
+    if (!C.size) { stats.none++; trace?.push({ at: a.at, end: a.end, form: a.form, top: null, verdict: 'none-stands', candidates: [], fallen: [] }); continue; }
     const cs = [...C.values()], sal = ON.has("salience") ? SAL.rank({ anaphorRole: role3(a.role), candidates: cs.map((c) => ({ id: c.ref, roles: c.slots, mentions: c.mentions })) }) : null, salOf = new Map((sal?.ranked ?? []).map((r) => [r.id, r.score]));
     for (const c of cs) { c.layers = []; if (sal && !sal.open) c.layers.push(PW.layerFromScore({ giver: "salience-prior", score: salOf.get(c.ref) }));
       if (isName.has(c.ref)) { const g = gender.get(c.ref); if (ON.has("gender") && (g === "m" || g === "f")) c.layers.push(PW.layerFromRate({ giver: "name-gender-chain", says: (g === "f") === (a.gender === "Fem"), ...GENDER_RATE })); }
@@ -43,6 +44,7 @@ export function weighPronouns({ text, rows, body, language = "eng" }) {
         else if (ON.has("hyper") && HYPER && lemma in HYPER.words) { const says = HYPER.words[lemma], [of, right] = says ? HYPER.measured.says_person : HYPER.measured.says_not; c.layers.push({ ...PW.layerFromRate({ giver: "person-kind-hyper", says: true, right, of }), says, weight: says ? Math.log((right + 1) / (of + 2)) : Math.log(1 - (right + 1) / (of + 2)) }); }
         else c.layers.push(PW.layerFromCounts({ giver: "person-kind-base", yes: TOT[0], no: TOT[1] })); } }
     const w = PW.weigh({ pronoun: { form: a.form, at: [a.at, a.end] }, candidates: cs }), d = PW.decide(w); stats.fallen += w.fallen.length;
+    trace?.push({ at: a.at, end: a.end, form: a.form, top: w.top, verdict: d.verdict, candidates: cs.map((c) => c.ref), fallen: w.fallen.map((f) => f.ref), weight: w.confidence });
     if (w.top == null) { stats.none++; continue; }
     stats.answered++; if (d.verdict === "stands-alone") stats.alone++; else stats.among++; const was = guess.get(a.at)?.ref ?? null; if (was !== w.top) stats.changed++; if (!isName.has(w.top)) stats.toNominal++;
     guess.set(a.at, { at: [a.at, a.end], ref: w.top, confident: d.verdict === "stands-alone", verdict: d.verdict, standing: d.standing }); taken.set(`${a.s}:${a.id}`, w.top);
