@@ -8,6 +8,7 @@ const lang = process.argv[2] ?? "eng", log = process.env.PHAROS_LOG, dir = proce
 const docs = parseCorefUD(process.env.COREFUD_FILE), texts = new Map(docs.map((d) => { const t = d.sents.map((s) => s.text).join(" "); return [sha16(t), t]; })), out = { log, format: process.env.PHAROS_FORMAT ?? "jsonl", documents: 0, chars: 0, rows: 0, packBytes: 0 };
 if (!process.argv.includes("--again")) { const t0 = performance.now(); for (const [, text] of texts) { const r = await writeMarks(text, { language: lang, log, dir }); if (r.gap) { console.error(JSON.stringify(r)); process.exit(1); } out.documents++; out.chars += text.length; out.rows += r.rows; out.packBytes += r.bytes; } out.encodeMs = Math.round(performance.now() - t0); }
 const t1 = performance.now();
-out.fold = await writeFoldReferents({ log, dir, language: lang, only: [...texts.keys()], textOf: (sha) => texts.get(sha) ?? null, kinds: process.env.FOLD_KINDS ? JSON.parse(process.env.FOLD_KINDS) : null });
+out.compact = process.env.TRAIL_COMPACT === "1";
+out.fold = await writeFoldReferents({ log, dir, language: lang, only: [...texts.keys()], textOf: (sha) => texts.get(sha) ?? null, kinds: process.env.FOLD_KINDS ? JSON.parse(process.env.FOLD_KINDS) : null, compact: process.env.TRAIL_COMPACT === "1" });   // TRAIL_COMPACT=1 (ADDENDUM-2): the referents as a Referents@1 blob, the held spectrum not stored
 out.foldMs = Math.round(performance.now() - t1); out.logBytes = fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0);
 console.log(JSON.stringify(out));

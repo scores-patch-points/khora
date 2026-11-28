@@ -84,3 +84,20 @@ test("9. the packed path: the same referents, no text in the log, a missing sour
     assert.equal((await writeFoldReferents({ log: "t", dir: dp, only: [sha16(T2)], textOf: () => T2, kinds })).reused, 1);
   } finally { if (was === undefined) delete process.env.PHAROS_FORMAT; else process.env.PHAROS_FORMAT = was; }
 });
+
+// (10) THE REFERENTS, PACKED: packReferents / unpackReferents give back every referent, mention, pronoun, guess and it/they nomination of the body (the held spectrum is not kept), a ref named only by an it/they is carried without being
+//      listed, and a compact entry opened by referentsOf equals the JSON entry's referents; the compact log is smaller than the JSON-bodied one.
+test("10. packed referents give back the body without the held spectrum; referentsOf opens a compact entry", { skip: !OK }, async () => {
+  const { grammarFor, readingRows, cutsOf, sha16 } = await import("../the-fold/pharos-reading.mjs"); const { foldReferents, packReferents, unpackReferents, referentsOf, writeMarks, writeFoldReferents } = await import("../the-fold/pharos-fold.mjs"); const P = await import(PH);
+  const kinds = { speakers: true, nominals: "head", neuter: { window: 2 } }, T3 = T + " I saw the market, and it was busy. You saw the market too. The kettle was hot and it whistled. Boris said she was late, and he waited.";
+  const g = await grammarFor("eng"), body = foldReferents({ text: T3, rows: readingRows(g, T3), cuts: cutsOf(g, T3), kinds }).body, back = unpackReferents(packReferents(body), T3);
+  const srt = (a) => [...a].sort((x, y) => x.at[0] - y.at[0]), norm = (b) => ({ referents: b.referents.map((r) => ({ ...r, spans: [...r.spans].sort((x, y) => x[0] - y[0]), pronouns: [...r.pronouns].sort((x, y) => x[0] - y[0]) })), guess: srt(b.guess), neuter: srt(b.neuter), faces: b.faces });
+  assert.deepEqual(norm(back), norm(body)); assert.equal("held" in back, false); assert.ok(body.held.length > 0, "the body did hold a spectrum, which the pack leaves out");
+  assert.ok(body.neuter.some((n) => !body.referents.some((r) => r.ref === n.ref)), "this text has an it that names a nominal met once (the case the pack must carry without listing)");
+  const was = process.env.PHAROS_FORMAT; process.env.PHAROS_FORMAT = "phb";
+  try { const size = (d) => fs.readdirSync(d).reduce((n, f) => n + fs.statSync(path.join(d, f)).size, 0), mk = async (compact) => { const d = tmp(); await writeMarks(T3, { language: "eng", log: "t", dir: d }); await writeFoldReferents({ log: "t", dir: d, only: [sha16(T3)], textOf: () => T3, kinds, compact }); return d; };
+    const dj = await mk(false), dc = await mk(true), e = (d) => { const h = P.open("t", { dir: d, writer: "r" }); return [h, P.latestOf(h, { kind: "text-referents", addr: `referents:${sha16(T3)}` }).entries[0]]; }, [hj, ej] = e(dj), [hc, ec] = e(dc);
+    assert.equal(ec.body.pack, "Referents@1"); assert.deepEqual(norm(referentsOf(P, hc, ec, T3)), norm(referentsOf(P, hj, ej, T3))); assert.ok(size(dc) < size(dj), `compact ${size(dc)} bytes, JSON ${size(dj)}`);
+    assert.equal((await writeFoldReferents({ log: "t", dir: dc, only: [sha16(T3)], textOf: () => T3, kinds, compact: true })).reused, 1);
+  } finally { if (was === undefined) delete process.env.PHAROS_FORMAT; else process.env.PHAROS_FORMAT = was; }
+});

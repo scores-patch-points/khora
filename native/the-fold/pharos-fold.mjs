@@ -44,9 +44,57 @@ export function foldReferents({ text, rows, cuts, language = "eng", kinds = null
     out.fold.kinds = kinds; const add = (ref, kind, span) => { let x = byRef.get(ref); if (!x) { x = { ref, face: null, kind, spans: [], pronouns: [] }; byRef.set(ref, x); out.referents.push(x); } x.spans.push(span); };
     if (kinds.speakers) for (const m of speakersFromRows(rows).mentions) add(m.being, "speaker", [m.at, m.end]);
     let nominal = null; if (kinds.nominals) { nominal = nominalsFromRows(rows, { rule: kinds.nominals }); const keep = new Set(nominal.referents.filter((x) => !x.single).map((x) => x.ref)); for (const m of nominal.mentions) if (keep.has(m.being)) add(m.being, "nominal", [m.at, m.end]); }
-    if (kinds.neuter) { const persons = new Set(out.guess.map((g) => g.ref)); const pool = [...(nominal?.mentions ?? []), ...B.mentions.map((m) => ({ ...m, number: "", subject: false }))]; out.neuter = neuterFromRows(rows, pool, { window: kinds.neuter.window ?? 2, exclude: kinds.neuter.things === true ? persons : new Set() }).bindings; }
+    if (kinds.neuter) { const persons = new Set(out.guess.map((g) => g.ref)); const pool = [...(nominal?.mentions ?? []), ...B.mentions.map((m) => ({ ...m, number: "", subject: false }))]; out.neuter = neuterFromRows(rows, pool, { window: kinds.neuter.window ?? 2, exclude: kinds.neuter.things === true ? persons : new Set() }).bindings.map((x) => ({ at: x.at, ref: x.ref })); }
   }
   return { body: out };
+}
+
+// ── THE REFERENTS, PACKED (2026-11-28, PREREG-ROUND34 ADDENDUM-2) ────────────────────────────────────────────────────────────────────────
+// Measured on one 320,000-character book: the text-referents body was 2,921,808 bytes of JSON, 82% of it the held spectrum (for every
+// he/she pronoun, every being present), against 242,163 for the packed rows. The spectrum is a pure function of the marks: it is NOT
+// stored; a reader that needs it folds it again (foldReferents) for the text it is asking about. What is kept is who is mentioned where:
+//   packReferents(body) -> Buffer   Referents@1: the referents (a name or nominal ref as its 8 hash bytes, any other as a string), then
+//                                   every mention in text order as (address delta, length, referent, how), squeezed. `how`: 0 a mention,
+//                                   1 a pronoun the default rung bound, 2 a guess it did not confirm, 3 a confident guess, 4 an it/they,
+//                                   5 a pronoun the default rung bound and the guess gave to the same referent.
+//   unpackReferents(buffer, text) -> { referents: [{ ref, face, kind?, spans, pronouns }], guess, neuter, faces }  (no `held`); a face is
+//                                   the text at the referent's longest mention, so with no text the faces are null.
+import zlib from "node:zlib";
+const RP = { NAME: "ref:name:", NOMINAL: "ref:nominal:" }, HEX16 = (x) => x.length === 16 && [...x].every((c) => "0123456789abcdef".includes(c));
+const putV = (o, n) => { do { let b = n % 128; n = Math.floor(n / 128); if (n > 0) b |= 128; o.push(b); } while (n > 0); };
+export const REFERENTS_PACK = "Referents@1";
+export function packReferents(body) {
+  // a ref a guess or an it/they names that is no listed referent (a nominal met once: the fold lists a nominal only when it recurs) is carried as a ref ONLY: kept for the mention that names it, not listed back
+  const listed = body.referents, only = [...new Set([...(body.guess ?? []), ...(body.neuter ?? [])].map((x) => x.ref))].filter((r) => !listed.some((x) => x.ref === r)).map((ref) => ({ ref, kind: "\u0000only" }));
+  const all = [...listed, ...only], refs = all.map((r) => r.ref), ix = new Map(refs.map((r, i) => [r, i])), ms = [];
+  for (const r of body.referents) { for (const [a, b] of r.spans ?? []) ms.push([a, b - a, ix.get(r.ref), 0]); for (const [a, b] of r.pronouns ?? []) ms.push([a, b - a, ix.get(r.ref), 1]); }
+  // a pronoun the default rung bound AND the guess gave to the same referent is one record (how 5); where they differ, or only one spoke, each keeps its own
+  const byAt = new Map(ms.filter((m) => m[3] === 1).map((m) => [m[0], m]));
+  for (const g of body.guess ?? []) { const d = byAt.get(g.at[0]), r = ix.get(g.ref); if (d && d[2] === r && g.confident) d[3] = 5; else ms.push([g.at[0], g.at[1] - g.at[0], r, g.confident ? 3 : 2]); }
+  for (const n of body.neuter ?? []) ms.push([n.at[0], n.at[1] - n.at[0], ix.get(n.ref), 4]);
+  ms.sort((x, y) => x[0] - y[0] || x[3] - y[3] || x[2] - y[2]);
+  const o = []; putV(o, refs.length);
+  for (const r of all) { const code = r.ref.startsWith(RP.NAME) && HEX16(r.ref.slice(RP.NAME.length)) ? 0 : r.ref.startsWith(RP.NOMINAL) && HEX16(r.ref.slice(RP.NOMINAL.length)) ? 1 : 2, kind = r.kind === "speaker" ? 1 : r.kind === "nominal" ? 2 : r.kind == null ? 0 : r.kind === "\u0000only" ? 3 : -1;
+    if (kind < 0) throw new TypeError(`packReferents: unknown referent kind ${r.kind}`); o.push(code * 4 + kind); if (code < 2) o.push(...Buffer.from(r.ref.slice(code === 0 ? RP.NAME.length : RP.NOMINAL.length), "hex")); else { const b = Buffer.from(r.ref, "utf8"); putV(o, b.length); o.push(...b); } }
+  putV(o, ms.length); let cur = 0; for (const [a, len, ref, how] of ms) { putV(o, a - cur); putV(o, len); putV(o, ref); o.push(how); cur = a; }
+  return Buffer.concat([Buffer.from([0x52]), zlib.brotliCompressSync(Buffer.from(o), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } })]);
+}
+export function unpackReferents(buffer, text = null) {
+  if (buffer[0] !== 0x52) throw new TypeError("unpackReferents: not a Referents@1 pack"); const b = zlib.brotliDecompressSync(buffer.subarray(1)); let i = 0;
+  const get = () => { let n = 0, mul = 1; for (;;) { const x = b[i++]; n += (x & 127) * mul; if (x < 128) return n; mul *= 128; } };
+  const referents = []; for (let n = get(); n > 0; n--) { const c = b[i++], code = c >> 2, kind = c & 3; let ref; if (code < 2) { ref = (code === 0 ? RP.NAME : RP.NOMINAL) + b.subarray(i, i + 8).toString("hex"); i += 8; } else { const len = get(); ref = b.subarray(i, i + len).toString("utf8"); i += len; }
+    referents.push({ ref, face: null, ...(kind === 1 ? { kind: "speaker" } : kind === 2 ? { kind: "nominal" } : kind === 3 ? { only: true } : {}), spans: [], pronouns: [] }); }
+  const guess = [], neuter = []; let cur = 0;
+  for (let n = get(); n > 0; n--) { const a = cur + get(), len = get(), r = referents[get()], how = b[i++]; cur = a; const sp = [a, a + len];
+    if (how === 0) r.spans.push(sp); else if (how === 1) r.pronouns.push(sp); else if (how === 5) { r.pronouns.push(sp); guess.push({ at: sp, ref: r.ref, confident: true }); } else if (how === 2 || how === 3) guess.push({ at: sp, ref: r.ref, confident: how === 3 }); else neuter.push({ at: sp, ref: r.ref }); }
+  guess.sort((x, y) => x.at[0] - y.at[0]);
+  const faces = {}; for (const r of referents) if (r.kind == null && !r.only && r.spans.length) { const l = [...r.spans].sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]) || x[0] - y[0])[0]; r.face = text == null ? null : text.slice(l[0], l[1]); faces[r.ref] = r.face; }
+  return { referents: referents.filter((r) => !r.only), guess, neuter, faces };
+}
+/** referentsOf(P, h, entry, text) -> the entry's referents in the canonical shape, whether it holds them as JSON or as a Referents@1 blob. */
+export function referentsOf(P, h, entry, text = null) {
+  if (!entry?.body?.blob) return entry?.body ?? null;
+  const pack = P.getBlob(h, entry.body.blob); return pack ? { ...unpackReferents(pack, text), fold: entry.body.fold } : null;
 }
 
 /** writeMarks(text, { language, log, dir, writer, source }) -> { marks: id, sha, rows, bytes, written } | { gap, why }
@@ -73,7 +121,7 @@ export async function writeMarks(text, { language = "eng", log = process.env.PHA
  *  needs and its own earlier trace are each asked of the log by pharos latestOf: the LATEST DEFINITION of that one address, read backward
  *  under the rule the kind declares (descent: stop on proof). The risk of that read is reading more than was needed, never a wrong entry.
  *  A kind that has not said what latest means, or an address with two rival heads, is a typed gap (no_latest_rule, contested), not a pick. */
-export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", language = null, only = null, kinds = null, textOf = null } = {}) {
+export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold", dir = process.env.PHAROS ?? null, writer = "khora", language = null, only = null, kinds = null, textOf = null, compact = false } = {}) {
   const lib = pharosLib(); if (!lib) return { gap: "no_pharos", why: "pharos was not found (set PHAROS_HOME); the fold reads and writes only the pharos" };
   const P = await import(pathToFileURL(lib).href), h = P.open(log, { writer, ...(dir ? { dir } : {}) });
   if (typeof P.latestOf !== "function") return { gap: "pharos_without_latest", why: "this pharos has no latestOf (the kind's declared rule for what counts as latest); update the pharos checkout" };
@@ -88,8 +136,10 @@ export async function writeFoldReferents({ log = process.env.PHAROS_LOG ?? "fold
       if (!mk.gap && mk.entry) { const prev = ask(REFERENTS_KIND, `referents:${sha}`); if (prev.gap) { out.gaps.push({ text: sha, gap: prev.gap, of: "referents" }); continue; }
         const text = textOf(sha, mk.entry), pack = P.getBlob(h, mk.entry.body.blob); if (typeof text !== "string" || !pack) { out.gaps.push({ text: sha, gap: typeof text !== "string" ? "no_text_at_source" : "blob_missing" }); continue; }
         const r = foldReferents({ text, rows: [...unpackRows(pack, text)], cuts: mk.entry.body.cuts, language: language ?? mk.entry.body.language ?? "eng", kinds }); if (r.gap) { out.gaps.push({ text: sha, gap: r.gap }); continue; }
-        if (prev.entry && canon(prev.entry.body) === canon(r.body)) { out.reused++; continue; }
-        P.weave(h, { cell: "INS·Figure", kind: REFERENTS_KIND, addr: `referents:${sha}`, body: r.body, of: [mk.entry.id], basis: { by: "khora.fold", note: "folded from the latest text-marks entry at this address (pharos latestOf, by descent), cited in `of`, opened against the text at its source; no reader ran" } }); out.written++; continue; } }
+        // COMPACT (`compact: true`): the entry names a Referents@1 blob (who is mentioned where; the held spectrum is not stored, it is folded again on ask) instead of holding the JSON body.
+        let body = r.body; if (compact) { const pk = packReferents(r.body), blob = P.putBlob(h, pk); body = { blob, bytes: pk.length, pack: REFERENTS_PACK, referents: r.body.referents.length, mentions: r.body.referents.reduce((n, x) => n + x.spans.length, 0) + (r.body.guess?.length ?? 0) + (r.body.neuter?.length ?? 0), held: "not stored: a function of the marks, folded again on ask", fold: r.body.fold }; }
+        if (prev.entry && canon(prev.entry.body) === canon(body)) { out.reused++; continue; }
+        P.weave(h, { cell: "INS·Figure", kind: REFERENTS_KIND, addr: `referents:${sha}`, body, of: [mk.entry.id], basis: { by: "khora.fold", note: "folded from the latest text-marks entry at this address (pharos latestOf, by descent), cited in `of`, opened against the text at its source; no reader ran" } }); out.written++; continue; } }
     const t = ask(TEXT_KIND, `text:${sha}`), rd = ask(READING_KIND, `reading:${sha}`), ct = ask(CUTS_KIND, `cuts:${sha}`), prev = ask(REFERENTS_KIND, `referents:${sha}`);
     const bad = [["text", t], ["reading", rd], ["cuts", ct], ["referents", prev]].find(([, x]) => x.gap); if (bad) { out.gaps.push({ text: sha, gap: bad[1].gap, of: bad[0], ...(bad[1].heads ? { heads: bad[1].heads } : {}) }); continue; }
     if (!t.entry) { out.gaps.push({ text: sha, gap: "no_text" }); continue; }

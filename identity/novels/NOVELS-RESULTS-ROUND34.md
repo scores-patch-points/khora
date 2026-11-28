@@ -68,3 +68,29 @@ Addendum PREREG-ROUND34-KINDS-ADDENDUM-1.md (stamped; hashes in FREEZE-ROUND34-A
 
 So, on unseen documents, the fold through the pharos is both the better reading (46.05 against 27.62) and the cheaper one (7.2 s
 against 20.1 s), and what it leaves in the log is 4.4 bytes for a character of text, none of it the text.
+
+# ADDENDUM-2 — smaller: the same reading in a fraction of the bytes (one run on each file, 2026-11-28)
+
+Addendum PREREG-ROUND34-KINDS-ADDENDUM-2.md (stamped; hashes in FREEZE-ROUND34-ADDENDUM-2.md). Scorer lines:
+`identity/pronouns-multilingual/score/out/round34-compact-packed-fresh/` and `…-test/`.
+
+| | FRESH (190,598 characters) | REUSED (143,216 characters) |
+|---|---|---|
+| the log, JSON kinds (round 34) | 5,811,378 bytes (30.5 a character) | 4,315,504 |
+| the log, packed marks, JSON referents (addendum 1) | 836,542 (4.4) | 619,631 (4.3) |
+| **the log, packed marks and packed referents** | **294,009 (1.54)** | **220,016 (1.54)** |
+| khora's two steps, first pass / second pass (addendum 1) | 7.2 s / 3.0 s | 6.4 s / 1.9 s |
+| **khora's two steps, first pass / second pass** | **6.9 s / 1.5 s** | **5.9 s / 1.1 s** |
+| CoNLL of trail-full from this log | 46.05 | 48.08 |
+
+- **B1 (the same reading): HOLDS.** The system file is byte-identical to round 34's on both files.
+- **B2 (smaller): HOLDS.** 2.8 times smaller than addendum 1 and 19.8 times smaller than the JSON kinds. Of the 294,009 bytes on FRESH
+  the packed rows are 172,142 (0.90 a character on these short documents, where each pack carries its own label tables).
+- **B3 (not slower): HOLDS; it is a little faster** (less to write, and less for a backward question to read).
+- On one long document (the 320,000-character book, not a scored file) the two packs are 0.84 bytes for a character of text: rows 0.66,
+  referents 0.18; a harder squeeze of the rows later (`repack`, quality 11) gives 0.59 + 0.18.
+- What is no longer in the log: the held spectrum. A reader that needs it (penelope) must fold it again from the marks for the text it
+  asks about; her runner does not do that yet.
+- Found while packing, not acted on (it would change the reading): an it/they that names a nominal met only once makes that nominal a
+  referent with two mentions, but the fold lists a nominal only when the noun recurs, so that link is nominated and then has no partner
+  in the scored system.
