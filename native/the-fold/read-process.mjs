@@ -75,7 +75,7 @@ export function assertPrimed(w, { allowDegraded = false } = {}) {
   }
   return w;
 }
-export function readToWeft(text, { address, category = null, language = null, quality = true, aliases = [], abbreviations = null, priors = null, aliasReport = null, readerOptions = {}, declension = canonicalDeclension, allowDegraded = false, rowsOf = null, admitNominals = false, speakers = false, minCharacters = undefined } = {}) {
+export function readToWeft(text, { address, category = null, language = null, quality = true, aliases = [], abbreviations = null, priors = null, aliasReport = null, readerOptions = {}, declension = canonicalDeclension, allowDegraded = false, rowsOf = null, admitNominals = false, speakers = null, minCharacters = undefined } = {}) {
   assertPharos(); // khora works only through pharos: its rules are held there (pharos-gate.mjs)
   // the canonical read binds pronouns by presence with the class of the language the reader settles on (a function of the stem); readerOptions.pronounPresence: null turns it off, an object or function overrides
   // `minCharacters` is the caller's declared floor, passed through as reading.js::readDocument already passes it (its opts reach read-core):
