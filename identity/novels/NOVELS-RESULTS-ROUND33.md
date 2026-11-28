@@ -41,3 +41,53 @@ official CorefUD scorer 4fd7b0e, head match, singletons ignored. A NEW ROW: not 
 - Not done in this round: the candidates and penelope's decisions were computed in memory and not woven into the pharos; binding by the
   existing activation organs (kernel/activation.js and the presence rung) at fold time is the next addendum, to be built on that prior
   work, not beside it.
+
+# ADDENDUM-1 — the fold on the trail: khora's own activation, through the pharos (2026-11-28)
+
+Addendum PREREG-ROUND33-FOLD-ADDENDUM-1.md bd32d30a (2026-11-28T17:00:33Z); freeze FREEZE-ROUND33-ADDENDUM-1.md. One run on each file.
+The system file of every trail arm is built from the pharos log's entries alone. Scorer lines:
+`identity/pronouns-multilingual/score/out/round33-trail-dev/` and `…-test/`.
+
+| arm | DEV (GUM dev, disclosed) CoNLL | HELD-OUT (GUM test, 30 documents, 7,955 gold mentions) CoNLL |
+|---|---|---|
+| read (the door: cast + pronoun guess) | 19.98 | 24.37 |
+| read-names | 14.80 | 18.70 |
+| trail-names (the log: beings from the rows) | 13.43 | 15.97 |
+| trail-guess (the log: + the presence rung's guess) | 18.36 | 21.73 |
+| trail-commit (the log: + penelope's commits) | 13.61 | 16.39 |
+
+Per document, paired, 95% bootstrap interval:
+
+| difference | DEV | HELD-OUT |
+|---|---|---|
+| trail-guess minus read | -1.46 [-2.56, -0.34] | -2.28 [-4.84, +0.08] |
+| trail-names minus read-names | -1.18 [-2.32, -0.07] | -2.37 [-4.95, -0.00] |
+| trail-commit minus read | -5.70 [-8.16, -3.60] | -7.15 [-10.98, -3.63] |
+
+- **H4 (the fold on the trail, with khora's activation, reproduces the read): NOT FALSIFIED on the held-out file, by a hair.** The interval
+  [-4.84, +0.08] includes 0; the mean is 2.28 below the read and 17 of 30 documents are lower. On dev (disclosed) the interval is wholly
+  below 0. What the rung added to the names is the same on both sides (read: +5.67 held-out; trail: +5.76), so the whole gap is the
+  NAMES gap H1 found (held-out -2.37): the presence rung works as well on the fold's beings as on the read's cast. The work left is in
+  nominating beings from rows, not in binding.
+- **H5 (the trail is real):**
+  (a) EMPTY LOG: zero mentions on both files. Holds.
+  (b) NO JANUS TRACE: penelope's verdict counts are IDENTICAL with and without janus's `binding` entries (dev 13 committed / 270 held /
+      15 new; held-out 17 / 289 / 4). **A finding against the trail's middle step as it stands:** janus's entries (1,793 and 1,568
+      anaphors, 3.8 and 4.3 MB) change nothing penelope decides here. Read from her organ: a name carries no gender in the rows, so
+      janus's agreement is "unknown" (a hole removes nothing), and for disjoint reference she falls back to the rows when janus's
+      clauseMate is null. Only the counts were compared, not each verdict.
+  (c) REUSE: every step run again wrote nothing (khora 30 of 30 reused; janus 1,793 and 1,568 already; penelope 298 and 310 already).
+      Seconds, first pass then second, held-out: khora 15.3 then 2.2; janus 3.2 then 1.1; penelope 6.6 then 1.6.
+- **H6 (cost): the trail in its canonical kinds is NOT cheaper than the read.** Held-out: the read arm 16.5 s (8.7 chars/ms); the trail's
+  first pass 25.0 s (khora 15.3, janus 3.2, penelope 6.6), its second pass 4.9 s. The first run's ninefold gain (encode and fold in
+  memory, 82.9 chars/ms) is spent on writing: the log holds 14.6 MB for 143,216 characters of text (about 100 bytes a character: the
+  text itself, the rows as JSON, one entry per anaphor from janus and one per pronoun from penelope), and each write re-reads the log.
+  The packed marks (3.6 bytes a row) are the corpus form, and neither janus's nor penelope's runner reads them yet.
+- **trail-commit:** penelope committed 13 of 298 (dev) and 17 of 310 (held-out) pronouns; she holds the rest, by her own rule.
+
+## What this leaves open
+- Being nomination from rows is the gap (about -1.2 to -2.4 CoNLL against the read's cast): undiagnosed.
+- Janus's binding entries cost more than penelope's use of them returns; either they carry a fact she can act on (a gender for a name,
+  from a giver) or they are written only for the pronouns she holds.
+- The trail's kinds must be readable in the packed form before the corpus can go through it.
+- Use reinforcing a trace (kernel/stigmergy.js deposits, organs/trail-weave.mjs) is not wired; nothing is claimed about it.

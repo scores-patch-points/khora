@@ -1,0 +1,16 @@
+# FREEZE-ROUND33-ADDENDUM-1 — frozen 2026-11-28T17:00:33Z, before any run of the trail arms on a scored file
+Addendum: PREREG-ROUND33-FOLD-ADDENDUM-1.md bd32d30a (2026-11-28T17:00:33Z). Files:
+- native/the-fold/pharos-fold.mjs 06c45d064e2dcd266dee4275c6206b151a288ece4e0f76e87d62c9a511e7aa9c
+- native/the-fold/fold-coref.mjs b118e60d548633dc4448ab9fd8a4156c9b8a3a2ee63ab1f286c26e692db8f743
+- native/the-fold/pharos-reading.mjs 5fbd86889124b9a8be46f7dbff4bdc76da131fd30563798cdf74142b4e68bcc9
+- native/adapters/text/pronouns.js 38c575b621b76d353a04c525990161a9dc676a979e65dec018e137985d31bc2e
+- native/the-fold/read-process.mjs 6d1ece7a4249469264f25d14503b186b2c92c55ee838598ec3e2ed39fd4378f5
+- native/kernel/activation.js db42f97a3a7b07f34d16bc92ee277a407fd57d77cad53d9a61d2f9f04d5a2e45
+- identity/pronouns-multilingual/score/predict-corefud.mjs f4f6c1bb6ce1fc85ccc4dc2b3d3d02f47d68477b7736e6f7b920ad837a6d2db0
+- identity/pronouns-multilingual/score/trail-write.mjs b8798e60814d9bb21d171e819405eb83c5b493e9038e2f9d643a45a5da4210fa
+- identity/pronouns-multilingual/score/run-round33-trail.sh ea985d1419b671632f921b4cee495c7f8e6220d063687cea162698745f25d8eb
+- identity/pronouns-multilingual/score/per-doc-conll.py e3ee31c6254c16c6447649770d06550057968a8d5d13972cbd6ae79f51271326
+- janus ecb0599896646dc38b7bb802a9021934c01720f8 + scripts/binding-run.mjs 45608eb61a78b84d4da039222d478b897e42dddab88b7852497a54dee9d24d98; native/organs/binding-evidence.mjs 23676c223add80848f2c4b2dbda84ad7e1fc31b37a2d58b7f80557fdf699847e
+- penelope 8d907a81e88b4d24c74f3a9acd90b28de324c9e8: gym/anaphor-run.mjs 1ddd652d8c230e8daf158b9bf3b9277cf6464d75da72a8ae01a08ccd15cc7771; organs/anaphor-commit.mjs 0576c63fc7a856fbf14dc40282e9d4a64438553fa2dc797cf81aac895e137311
+- pharos 776269b3d8422e63d61481f35f815967e3bb360f
+- held-out key: en_gum-ud-test.heads.conllu fa5d7bd96997a682cef374994008127ba3952ca71b3dfff4e2ae084a46c76e79
