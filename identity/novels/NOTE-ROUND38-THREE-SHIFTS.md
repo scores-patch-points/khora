@@ -52,3 +52,11 @@ many pairs that nobody would propose.
 
 Falsifier for any later claim of the audience: on a fresh split of this control, pairs it calls "same up to" its strictest ground
 must be the same by gold more often than the baseline, with a paired interval excluding zero, and its refusals must be mostly right.
+
+## CORRECTION (the owner, 2026-11-28, after this note): the three shifts all happen in penelope
+
+The table above gives the day to khora and the night to janus. That is wrong. The three shifts are PENELOPE's own (her Generate
+mode: weaving, unweaving, the audience); she calls on khora and janus inside them. Khora and janus each have their own three core
+moves, their mode across the three domains (`kernel/cube.js`): khora Differentiate (NUL, SEG, DEF), janus Relate (SIG, CON, EVA).
+Read so, what was built stands under other names: `foldText` is khora's cut; janus `nominate` is a SIG (these two may be one) and
+`stopsFor` a CON with the weighing left open; the runner that orders them into shifts is not built and belongs in penelope.
