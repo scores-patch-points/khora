@@ -1,0 +1,3 @@
+GUMUD-test-trail-full-r35: whole-file CoNLL 52.65  mean of documents 52.13  unscored 0
+GUMUD-test-trail-full-r36: whole-file CoNLL 53.03  mean of documents 52.45  unscored 0
+GUMUD-test-trail-full-r36 - GUMUD-test-trail-full-r35: mean +0.32  95% [-0.11, +0.82]  higher 7 lower 3 equal 20 of 30

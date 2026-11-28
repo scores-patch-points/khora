@@ -73,7 +73,15 @@ export function beingsFromRows(rows) {
 const feats = (s) => { const m = new Map(); if (typeof s !== "string" || !s || s === "_") return m; for (const part of s.split("|")) { const i = part.indexOf("="); if (i > 0) m.set(part.slice(0, i), part.slice(i + 1)); } return m; };
 const baseRel = (d) => { const x = String(d ?? ""), i = x.indexOf(":"); return i < 0 ? x : x.slice(0, i); };
 const sentencesOf = (rows) => { const out = []; let i = 0; while (i < rows.length) { let j = i; while (j < rows.length && rows[j].s === rows[i].s) j++; out.push(rows.slice(i, j)); i = j; } return out; };
-export function speakersFromRows(rows) {
+// speakersFromRows(rows, { blocks }) (PREREG-ROUND36): when the document DECLARES whose turn a block is (a block with `who`, and `whom` when it says so), a first-person singular pronoun in it is THAT speaker
+// (ref:speaker:<who>) and a second-person pronoun is the one addressed (ref:speaker:<whom> when the block names exactly one, so a "you" said to Dan is the Dan whose "I" comes next). A block that declares no speaker,
+// and a text with no blocks, keep the one-per-document referents. The who and whom are the document's own labels, compared exactly as identifiers; no pronoun's spelling is read.
+export function speakersFromRows(rows, { blocks = null } = {}) {
+  if (blocks?.some((b) => b.who)) { const mentions = []; let bi = 0;
+    for (const r of rows) { if (r.upos !== "PRON" || r.at == null) continue; const f = feats(r.feats); if (f.get("PronType") !== "Prs") continue; const p = f.get("Person"); if (p !== "1" && p !== "2") continue;
+      while (bi + 1 < blocks.length && blocks[bi + 1].at <= r.at) bi++; const b = blocks[bi] && blocks[bi].at <= r.at && r.at < blocks[bi].end ? blocks[bi] : null, who = b?.who ?? null, whom = b?.whom ?? null;
+      mentions.push({ being: p === "1" ? (f.get("Number") === "Plur" ? (who ? `ref:speakers:${who}` : "ref:speakers") : who ? `ref:speaker:${who}` : "ref:speaker") : whom ? `ref:speaker:${whom}` : who ? `ref:addressee:${who}` : "ref:addressee", at: r.at, end: r.end, s: r.s }); }
+    return { mentions, byTurn: true }; }
   const mentions = [];
   for (const r of rows) { if (r.upos !== "PRON" || r.at == null) continue; const f = feats(r.feats); if (f.get("PronType") !== "Prs") continue; const p = f.get("Person"); if (p === "1") mentions.push({ being: f.get("Number") === "Plur" ? "ref:speakers" : "ref:speaker", at: r.at, end: r.end, s: r.s }); else if (p === "2") mentions.push({ being: "ref:addressee", at: r.at, end: r.end, s: r.s }); }
   return { mentions };
@@ -93,12 +101,12 @@ export function nominalsFromRows(rows, { rule = "strict", compounds = false } = 
   }
   return { referents: referents.map((x) => ({ ...x, single: x.spans.length === 1 })), mentions };
 }
-export function neuterFromRows(rows, mentions, { window = 2, exclude = new Set(), gendered = null } = {}) {   // gendered (PREREG-ROUND35): the addresses of he/she pronouns the presence rung left with no answer; they are nominated the same way
+export function neuterFromRows(rows, mentions, { window = 2, exclude = new Set(), gendered = null, groupOf = null } = {}) {   // groupOf (PREREG-ROUND36): (row or mention) -> the block or episode it lies in; a candidate outside the pronoun's own is not offered   // gendered (PREREG-ROUND35): the addresses of he/she pronouns the presence rung left with no answer; they are nominated the same way
   const ms = mentions.filter((m) => !exclude.has(m.being)).sort((a, b) => a.at - b.at), out = []; let hi = 0; const live = [];
   for (const r of rows) {
     if (r.at == null) continue; while (hi < ms.length && ms[hi].end <= r.at) live.push(ms[hi++]);
     if (r.upos !== "PRON") continue; const f = feats(r.feats); if (f.get("PronType") !== "Prs" || f.get("Person") !== "3") continue; const g = f.get("Gender"); if ((g === "Masc" || g === "Fem") && !gendered?.has(r.at)) continue;
-    const number = f.get("Number") ?? "", cands = []; for (let i = live.length - 1; i >= 0 && r.s - live[i].s <= window; i--) if (!number || !live[i].number || live[i].number === number) cands.push(live[i]);
+    const number = f.get("Number") ?? "", cands = []; const g0 = groupOf ? groupOf(r) : null; for (let i = live.length - 1; i >= 0 && r.s - live[i].s <= window; i--) if ((!number || !live[i].number || live[i].number === number) && (!groupOf || groupOf(live[i]) === g0)) cands.push(live[i]);
     const pick = cands.find((c) => c.subject) ?? cands[0]; if (pick) out.push({ at: [r.at, r.end], ref: pick.being, s: r.s });
   }
   return { bindings: out };
