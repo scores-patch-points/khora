@@ -19,7 +19,11 @@ const norm = (t) => String(t ?? "").split("\r\n").join("\n").split("\r").join("\
 export async function readFramed(text, { language, actPrior, ablate = [], ...opts } = {}) {
   const T = norm(text);
   if (!language) { const entry = await readDocument(T, { rows: true, ...opts }); entry.frames = { schema: FRAMES_SCHEMA, lang: null, frames: [], speech: [], gaps: [{ gap: "language_not_declared", how: "pass language (a stem such as eng): the frames layer never reads a language it was not told" }], crossCheck: null }; entry.layers = layerLedger(entry, { ablate }); return entry; }
-  const entry = await readDocument(T, { language, rows: true, ...opts }), stem = entry.language?.stem ?? null, held = (entry.gaps ?? []).map((g) => g.gap ?? g);
+  // THE DOOR REFUSES A LANGUAGE WITH NO STEM FILED (read-process.mjs assertPrimed, 2026-11-28: it throws, naming the gap unknown_language). This door's contract for that case is older and is kept: a typed gap and no
+  // frames. So the refusal is caught HERE and becomes that gap; nothing is read degraded to make an entry (the entry says it was refused and carries the door's own words). Any other refusal (no priors home) still throws.
+  let entry; try { entry = await readDocument(T, { language, rows: true, ...opts }); } catch (e) { const why = String(e?.message ?? e); if (!why.includes("gap unknown_language")) throw e;   // the door's own typed-gap name in its refusal, not language
+    entry = { refused: true, language: { declared: language, stem: null }, gaps: [{ gap: "unknown_language", refused: why }], parse: [], cast: [] }; }
+  const stem = entry.language?.stem ?? null, held = (entry.gaps ?? []).map((g) => g.gap ?? g);
   const fail = (gap) => { entry.frames = { schema: FRAMES_SCHEMA, lang: stem, frames: [], speech: [], gaps: [gap], crossCheck: null }; entry.layers = layerLedger(entry, { stem, ablate }); return entry; };
   if (!stem || held.includes("unknown_language") || held.includes("language_default")) return fail({ gap: "language_not_held", declared: language, read_as: stem, how: "the reader fell back to default priors; frames are not read for a language it does not hold" });
   if (!Array.isArray(entry.parse) || !entry.parse.length) return fail({ gap: "no_parse_rows", how: "the language has no UD codec filed (reading.js::rowsOfFor): frames need rows" });
