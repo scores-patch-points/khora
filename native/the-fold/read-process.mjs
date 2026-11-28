@@ -12,6 +12,7 @@
 import { readWith } from "./read-core.mjs";
 import { IS_NODE, priorsHome } from "./prior-source.mjs";
 import { assertPharos, recordRead } from "./pharos-gate.mjs";
+import { languageOfLabel } from "./language-grammar.js";   // the refusal names what a label names (LanguageAliases@1)
 import { presenceOptionsFor } from "../adapters/text/pronoun-registers.js";
 import { PRONOUN_GUESS_DIALS } from "../adapters/text/pronoun-presence-chosen.js";
 import { loadNamePrior, nonPersonalFromNames } from "../adapters/text/name-prior.js";
@@ -66,8 +67,12 @@ export function assertPrimed(w, { allowDegraded = false } = {}) {
   // read as if it were one (tier and competency of English), and 9,314 Zenodotus documents under labels like af, zu, ca, eo would have been read
   // English-on-not-English. Both front doors call this, so both refuse; `allowDegraded: true` (or KHORA_ALLOW_DEGRADED=1) reads it degraded on
   // purpose, and the gate marks that read degraded. native/tests/unknown-language.test.mjs.
-  if ((w.gaps ?? []).some((g) => (g?.gap ?? g) === "unknown_language"))
-    throw new Error(`khora read refused: language "${w.language?.declared ?? "?"}" has no stem filed, and the reader would read it with the ${w.language?.stem ?? "default"} priors (gap unknown_language). Declare a filed language, file its priors (janus priors and native/the-fold/language-grammar.js), or pass allowDegraded: true to read it degraded on purpose.`);
+  if ((w.gaps ?? []).some((g) => (g?.gap ?? g) === "unknown_language")) {
+    // the alias table (LanguageAliases@1) says what the label NAMES, so the refusal can say why it cannot be read: two languages, or no POS prior
+    const alias = languageOfLabel(w.language?.declared);
+    const names = alias ? ` (${alias.languages.join(" + ")}${alias.mixed ? ": two languages, no single stem" : ": no POS prior filed"}; alias ${alias.scheme}, ${alias.giver})` : " (no alias names it)";
+    throw new Error(`khora read refused: language "${w.language?.declared ?? "?"}"${names} has no stem filed, and the reader would read it with the ${w.language?.stem ?? "default"} priors (gap unknown_language). Declare a filed language, file its priors (janus priors and native/the-fold/language-grammar.js), or pass allowDegraded: true to read it degraded on purpose.`);
+  }
   return w;
 }
 export function readToWeft(text, { address, category = null, language = null, quality = true, aliases = [], abbreviations = null, priors = null, aliasReport = null, readerOptions = {}, declension = canonicalDeclension, allowDegraded = false, rowsOf = null, admitNominals = false, speakers = false, minCharacters = undefined } = {}) {

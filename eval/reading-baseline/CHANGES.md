@@ -173,3 +173,6 @@ files changed since the last record: native/the-fold/read-process.mjs
 
 ## 2026-11-28: read-process.mjs assertPrimed (amended): the missing-priors refusal comes first, so a read with no priors home still names the missing priors (one-door test 2); then a declared language with no stem filed is refused. weft-atoms.test.mjs's unknown-language test now states the new contract: refused by default; the typed gap and no parse on the degraded read.
 files changed since the last record: native/the-fold/read-process.mjs
+
+## 2026-11-28: language aliases (LanguageAliases@1, scripts/build-language-aliases.mjs, priors-shipped/language-aliases.json): 1,252 labels -> ISO 639-3 identity and stem, each with giver, scheme and asOf (LoC ISO 639-2 codes and names; 9 Zenodotus catalog labels declared by hand; 1 ambiguous key, ga, not aliased). language-grammar.js stemOf consults it only when the registry returns null (stemOfWithoutAliases), so no resolved label changes (native/tests/language-aliases.test.mjs checks every registry-resolved key); read-process.mjs's unknown-language refusal names what the label names.
+files changed since the last record: native/the-fold/read-process.mjs, native/the-fold/language-grammar.js, native/priors-shipped/language-aliases.json

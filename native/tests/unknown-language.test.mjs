@@ -9,8 +9,8 @@ const TEXT = "Anna walked to the market on Monday. Anna bought bread and apples 
 test("1. both front doors refuse a declared language with no stem filed", { skip: !HAVE, timeout: 300000 }, async () => {
   const { stemOf } = await import("../the-fold/language-grammar.js"); assert.equal(stemOf("qaa"), null, "the probe language must have no stem (else this test proves nothing)");
   const { readToWeft } = await import("../the-fold/read-process.mjs"); const { readDocument } = await import("../reading.js");
-  assert.throws(() => readToWeft(TEXT, { language: "qaa" }), /khora read refused: language "qaa" has no stem filed/);
-  await assert.rejects(readDocument(TEXT, { language: "qaa", lexicon: false }), /khora read refused: language "qaa" has no stem filed/);
+  assert.throws(() => readToWeft(TEXT, { language: "qaa" }), /khora read refused: language "qaa" \(no alias names it\) has no stem filed/);
+  await assert.rejects(readDocument(TEXT, { language: "qaa", lexicon: false }), /khora read refused: language "qaa" \(no alias names it\) has no stem filed/);
 });
 test("2. allowDegraded reads it on purpose, with the gap on the entry", { skip: !HAVE, timeout: 300000 }, async () => {
   const { readToWeft } = await import("../the-fold/read-process.mjs");
