@@ -143,6 +143,7 @@ export { TEXT_KIND };
 //            with none, the rereading says `hyperlexicon: "not asked"`. On a machine without the log the arm is a typed gap, never a silent zero.
 // A candidate is PROPOSED when its log odds against KEEP, and its lead over the next candidate, are at least `margin` (one dial, fitted on development pages per arm). Otherwise contested (odds above 0) or kept.
 import { predict } from "../kernel/bayes-surprise.js";
+// `vocab.reach` (optional): a larger form map the reach is computed over ONCE and then filtered to this vocabulary, so several vocabularies in one run share the search (same candidates, less work).
 /** regionOf({ forms: {form: n}, pairs: {prev: {next: n}} }) / vocabFor(baseForms, region) -> { counts: Map, N, pairs: Map|null, giver } : built once per run, so the reach cache holds */
 export function vocabFor(baseForms, region = null) {
   const counts = new Map(baseForms); if (region?.forms) for (const [f, c] of Object.entries(region.forms)) counts.set(f, (counts.get(f) ?? 0) + c);
@@ -158,7 +159,7 @@ export function rereadOdds(text, { language = "eng", vocab, channel = null, expe
   const pCtx = (x, prev, minus = 0) => { if (!expect || prev == null) return pUni(x, minus); const a = vocab.pairs?.get(prev), b = docPairs.get(prev); let cx = (a?.get(x) ?? 0) + (b?.get(x) ?? 0) - minus, n = -minus; if (a) for (const v of a.values()) n += v; if (b) for (const v of b.values()) n += v; return (Math.max(0, cx) + alpha * pUni(x, minus)) / (Math.max(0, n) + alpha); };
   const lexBonus = (x) => (lexicon ? Math.log(1 + (lexicon.attested(x) ?? 0)) : 0);
   const decide = (i, minus) => { const k = keys[i], prev = i > 0 && keys[i - 1] ? keys[i - 1] : null, keep = lKeep + Math.log(pCtx(k, prev, minus)) + lexBonus(k), alts = new Map();
-    for (const [f, w] of vocabReach(k, channel, vocab.counts, d)) alts.set(f, lErr + w + Math.log(pCtx(f, prev)) + lexBonus(f) - keep);
+    for (const [f, w] of vocabReach(k, channel, vocab.reach ?? vocab.counts, d)) if (vocab.counts.has(f)) alts.set(f, lErr + w + Math.log(pCtx(f, prev)) + lexBonus(f) - keep);
     for (const [f, c] of doc) { if (f === k || vocab.counts.has(f) || c < 1 || Math.abs(f.length - k.length) > 2 * maxEdits) continue; const w = pathWeight(k, f, channel, maxEdits); if (w > -Infinity) alts.set(f, lErr + w + Math.log(pCtx(f, prev)) + lexBonus(f) - keep); }
     const cands = [...alts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3).map(([f, o]) => [f, Math.round(o * 100) / 100]);
     const status = !cands.length ? "unknown" : cands[0][1] >= margin && (cands.length === 1 || cands[0][1] - cands[1][1] >= margin) ? "proposed" : cands[0][1] > 0 ? "contested" : "kept-as-read"; return { cands, status }; };

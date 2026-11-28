@@ -10,6 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), [mode, file, regionFi
 const APOS = new Map([["’", "'"], ["‘", "'"], ["`", "'"], ["“", '"'], ["”", '"']]), fold = (s) => [...s].map((c) => APOS.get(c) ?? c).join("");
 const pairs = JSON.parse(fs.readFileSync(file, "utf8")), V = formsOf("eng"), region = JSON.parse(fs.readFileSync(regionFile, "utf8")), ch = channelOf(JSON.parse(fs.readFileSync(path.join(HERE, "channel-tesseract-dev.json"), "utf8"))), run1 = JSON.parse(fs.readFileSync(path.join(HERE, "fitted-dials.json"), "utf8")).dials;
 const vCodec = vocabFor(V.forms), vRegion = vocabFor(V.forms, region), vRegionNoPairs = vocabFor(V.forms, { forms: region.forms, giver: region.giver });
+vCodec.reach = vRegionNoPairs.reach = vRegion.counts;   // one search over the largest vocabulary, filtered per arm
 const ARMS = { KEEP: { vocab: vCodec }, "KEEP+REGION": { vocab: vRegionNoPairs }, "KEEP+EXPECT": { vocab: vCodec, expect: true }, "KEEP+REGION+EXPECT": { vocab: vRegion, expect: true }, FULL: { vocab: vRegion, expect: true, reentry: true } };
 function align(a, b) { const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
