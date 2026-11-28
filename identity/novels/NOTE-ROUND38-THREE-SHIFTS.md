@@ -60,3 +60,46 @@ mode: weaving, unweaving, the audience); she calls on khora and janus inside the
 moves, their mode across the three domains (`kernel/cube.js`): khora Differentiate (NUL, SEG, DEF), janus Relate (SIG, CON, EVA).
 Read so, what was built stands under other names: `foldText` is khora's cut; janus `nominate` is a SIG (these two may be one) and
 `stopsFor` a CON with the weighing left open; the runner that orders them into shifts is not built and belongs in penelope.
+
+## ADDENDUM 2 (2026-11-28, later): the bodies are rows; her runner; a second ground, also negative
+
+**The ruling.** The bodies are the ROWS of the nine operators (khora Existence, janus Structure, penelope Interpretation), so her
+three shifts are DEF (the weaving), EVA (the audience), REC (the unweaving): `identity/THE-THREE-BODIES-AND-THEIR-MOVES.md`.
+
+**Built.** penelope `organs/shifts.mjs` and `gym/shifts-run.mjs` (GL-SH-01; her gate passes, house ratchet none new). The probe
+no longer weaves her marks itself: it runs her runner as a process through her own door. For every candidate she writes a
+judgement (EVA) and a definition (DEF: committed, held with the rungs awaited, or refused); when a candidate's evidence changes
+she writes the re-judgement and retracts the definition it no longer supports (REC).
+
+**A second ground: the token (the bed).** janus `referent-stops.mjs`: a fact counts by its rarity in the record (log2 of
+referents over referents carrying it), and the pair must be each other's best: no rival in either text shares as much. Her ladder
+became key, agreement, token (kind and corroboration taken off, with the reasons in the ladder's `why`).
+
+Same control, same split (DEV, disclosed; exploratory; 157 candidates, 126 scored, baseline 45.2%):
+
+| | pairs | same by gold |
+|---|---|---|
+| passes the token | 22 | 10 (45.5%) |
+| does not | 103 | 46 (44.7%) |
+| names passing / not | 5 / 28 | 3 (60%) / 19 (67.9%) |
+| common nouns passing / not | 17 / 75 | 7 (41.2%) / 27 (36.0%) |
+| refused at agreement | 1 | 1 (wrong) |
+
+**NEGATIVE again.** The token does not separate same from not same. So the ladder ships UNRATIFIED and, by her rule (an
+unratified ladder never commits), all 156 pairs not refused are HELD, 25 of them marked `passedUnratified`. No fresh run was
+preregistered: a ground that fails on dev is not taken to held-out data.
+
+**Why, read from the cases (PROBE_SHOW=1):**
+- A common noun's description is not a referent. "a limited period", "high-calorie fatty food", "a certain X" recur with the
+  same modifiers and name no one thing; gold does not chain them. Shared modifiers of a non-specific noun phrase are what the
+  token found. Sameness for a common noun needs it to be specific (definite and anchored), which no ground here reads.
+- The key of a name is its last word. "States", "University", "President", "Year" nominate pairs that are different things
+  ("United States" against other states); and the gold maps a short name inside a longer mention to whichever mention ends
+  there. Names at 67.6% is a property of this key and this scoring, not of names.
+- What a text says OF a referent is thin: most facts are one verb or one modifier.
+
+**What a ground would have to be, from this:** (1) nominate on the whole name, not its head word; (2) for common nouns, a
+specificity ground before any other (a definite, anchored description); (3) score names against the gold mention with the same
+extent only. Each is a separate change with this control as its falsifier.
+
+Timing through the three bodies on 60 half-documents: khora 7.5 s, janus 0.8 s, penelope's runner 1.1 s; log 0.85 MB.
