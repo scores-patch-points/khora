@@ -1,0 +1,84 @@
+{
+ "label": "fresh",
+ "fitted": {
+  "fittedOn": "eyes-dev.json: 70 page readings of 10 development documents (in sample)",
+  "base": {
+   "65": "up3",
+   "80": "up3"
+  },
+  "table": {
+   "65": {
+    "pageWords": 16284,
+    "found": {
+     "raw": 10089,
+     "otsu": 8103,
+     "up3": 14922,
+     "up3otsu": 14647
+    }
+   },
+   "80": {
+    "pageWords": 16284,
+    "found": {
+     "raw": 13955,
+     "otsu": 12892,
+     "up3": 15236,
+     "up3otsu": 15162
+    }
+   }
+  }
+ },
+ "result": {
+  "65": {
+   "baseEye": "up3",
+   "pages": 17,
+   "documents": 5,
+   "pageWords": 3870,
+   "rawEyeFound": 3149,
+   "baseAlignedTokens": 3542,
+   "baseWrong": 49,
+   "detect": {
+    "slotsAmongAligned": 731,
+    "wrongThatAreSlots": 37,
+    "recall": 0.7551,
+    "precision": 0.0506,
+    "nullRecall975": 0.3061,
+    "nullRecallMean": 0.2038
+   },
+   "vote": {
+    "fixed": 7,
+    "broken": 3,
+    "net": 4,
+    "netInterval95": [
+     -2,
+     10
+    ]
+   }
+  },
+  "80": {
+   "baseEye": "up3",
+   "pages": 17,
+   "documents": 5,
+   "pageWords": 3870,
+   "rawEyeFound": 3554,
+   "baseAlignedTokens": 3557,
+   "baseWrong": 19,
+   "detect": {
+    "slotsAmongAligned": 176,
+    "wrongThatAreSlots": 15,
+    "recall": 0.7895,
+    "precision": 0.0852,
+    "nullRecall975": 0.1579,
+    "nullRecallMean": 0.0534
+   },
+   "vote": {
+    "fixed": 8,
+    "broken": 1,
+    "net": 7,
+    "netInterval95": [
+     1,
+     15
+    ]
+   }
+  }
+ }
+}
