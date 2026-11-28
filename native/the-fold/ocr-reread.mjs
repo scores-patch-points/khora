@@ -130,3 +130,43 @@ export async function weaveRereading(text, { language = "eng", channel = null, d
   return out;
 }
 export { TEXT_KIND };
+
+// ── RUN 2: THE EVIDENCE THAT SHOULD DO THE COLLAPSING (the owner, 2026-11-28: "Rereading is where predictive processing and the regional priors and the hyperlexicon prove their worth") ──────────────
+// Run 1 failed on mostly clean pages: its rule had no way to say "this unknown word is right as read", and its form list was one treebank's. `rereadOdds` is the same slots under a different measure:
+//   KEEP     the first reading is itself a hypothesis and is scored: log(1 - perr) + log P(form | context). perr is the engine's measured token error rate (development pages), not a guess.
+//   REGION   the forms (and what follows what) of the text's REGION: counts from other documents of the same register (a regional prior, given with its giver), beside the codec's own forms.
+//   EXPECT   predictive processing: what the reader expects after the previous word. The base is kernel/bayes-surprise.js's predictive rule (counts, alpha, the novel bucket: the unseen stays possible);
+//            the context sharpens it: P(x | prev) = (count(prev, x) + alpha * P(x)) / (count(prev) + alpha). The text's own earlier words count as it is read (causal: no lookahead).
+//   REENTRY  after the whole text is read, every slot is collapsed AGAIN with the whole text's counts (its own occurrence left out): a word that looked unknown on page 1 and is used six times is known by the end.
+//            Both collapses are kept (`first`, then the standing one); the earlier one is never erased.
+//   HYPERLEXICON  janus's ledger of attested uses and givers' names, asked through its door (janus organs/hyperlexicon/door.mjs, `names` and `uses`). `lexicon` is injected as { attested(form) -> count };
+//            with none, the rereading says `hyperlexicon: "not asked"`. On a machine without the log the arm is a typed gap, never a silent zero.
+// A candidate is PROPOSED when its log odds against KEEP, and its lead over the next candidate, are at least `margin` (one dial, fitted on development pages per arm). Otherwise contested (odds above 0) or kept.
+import { predict } from "../kernel/bayes-surprise.js";
+/** regionOf({ forms: {form: n}, pairs: {prev: {next: n}} }) / vocabFor(baseForms, region) -> { counts: Map, N, pairs: Map|null, giver } : built once per run, so the reach cache holds */
+export function vocabFor(baseForms, region = null) {
+  const counts = new Map(baseForms); if (region?.forms) for (const [f, c] of Object.entries(region.forms)) counts.set(f, (counts.get(f) ?? 0) + c);
+  let N = 0; for (const c of counts.values()) N += c; const pairs = region?.pairs ? new Map(Object.entries(region.pairs).map(([p, m]) => [p, new Map(Object.entries(m))])) : null;
+  return { counts, N, pairs, giver: region ? `codec forms + regional prior (${region.giver ?? "giver not stated"})` : "codec forms" };
+}
+export function rereadOdds(text, { language = "eng", vocab, channel = null, expect = false, reentry = false, lexicon = null, perr = 0.05, margin = 2, alpha = 1, maxEdits = 2, beam = 300 } = {}) {
+  if (!vocab) { const V = formsOf(language); if (V.gap) return V; vocab = vocabFor(V.forms); }
+  const toks = tokensOf(String(text)), keys = toks.map((t) => norm(t.core)), hasLetter = (k) => [...k].some(isLetter), d = { maxEdits, beam, docKnown: 0 }, lKeep = Math.log(1 - perr), lErr = Math.log(perr);
+  const doc = new Map(), docPairs = new Map(); let docN = 0;
+  // the predictive base: bayes-surprise's own rule over one slot holding the form counts (codec + region + the text so far), the novel bucket included
+  const pUni = (x, minus = 0) => { const c = (vocab.counts.get(x) ?? 0) + (doc.get(x) ?? 0) - minus, Nn = vocab.N + docN - minus, K = vocab.counts.size + 2; return (Math.max(0, c) + alpha) / (Nn + alpha * K); };
+  const pCtx = (x, prev, minus = 0) => { if (!expect || prev == null) return pUni(x, minus); const a = vocab.pairs?.get(prev), b = docPairs.get(prev); let cx = (a?.get(x) ?? 0) + (b?.get(x) ?? 0) - minus, n = -minus; if (a) for (const v of a.values()) n += v; if (b) for (const v of b.values()) n += v; return (Math.max(0, cx) + alpha * pUni(x, minus)) / (Math.max(0, n) + alpha); };
+  const lexBonus = (x) => (lexicon ? Math.log(1 + (lexicon.attested(x) ?? 0)) : 0);
+  const decide = (i, minus) => { const k = keys[i], prev = i > 0 && keys[i - 1] ? keys[i - 1] : null, keep = lKeep + Math.log(pCtx(k, prev, minus)) + lexBonus(k), alts = new Map();
+    for (const [f, w] of vocabReach(k, channel, vocab.counts, d)) alts.set(f, lErr + w + Math.log(pCtx(f, prev)) + lexBonus(f) - keep);
+    for (const [f, c] of doc) { if (f === k || vocab.counts.has(f) || c < 1 || Math.abs(f.length - k.length) > 2 * maxEdits) continue; const w = pathWeight(k, f, channel, maxEdits); if (w > -Infinity) alts.set(f, lErr + w + Math.log(pCtx(f, prev)) + lexBonus(f) - keep); }
+    const cands = [...alts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3).map(([f, o]) => [f, Math.round(o * 100) / 100]);
+    const status = !cands.length ? "unknown" : cands[0][1] >= margin && (cands.length === 1 || cands[0][1] - cands[1][1] >= margin) ? "proposed" : cands[0][1] > 0 ? "contested" : "kept-as-read"; return { cands, status }; };
+  const admit = (i) => { const k = keys[i]; if (!k) return; doc.set(k, (doc.get(k) ?? 0) + 1); docN++; const p = i > 0 ? keys[i - 1] : null; if (p) { if (!docPairs.has(p)) docPairs.set(p, new Map()); const m = docPairs.get(p); m.set(k, (m.get(k) ?? 0) + 1); } };
+  const rows = [], slotAt = [];
+  for (let i = 0; i < toks.length; i++) { const k = keys[i]; if (k && hasLetter(k) && !vocab.counts.has(k)) { const r = decide(i, 0); rows.push({ i, ...r }); slotAt.push(i); } admit(i); }   // causal: decided, THEN the text's own word is counted
+  if (reentry) for (const r of rows) { const again = decide(r.i, 1); if (again.status !== r.status || again.cands[0]?.[0] !== r.cands[0]?.[0]) r.first = { status: r.status, cands: r.cands }; r.status = again.status; r.cands = again.cands; }
+  const counts = { tokens: toks.length, kept: toks.length - rows.length, proposed: 0, contested: 0, unknown: 0, "kept-as-read": 0, reentered: rows.filter((r) => r.first).length };
+  const out = rows.map((r) => { const t = toks[r.i]; counts[r.status]++; const cands = r.cands.map(([f, o]) => [t.pre + recase(f, t.core) + t.post, o]); return { at: t.at, initial: t.token, status: r.status, ...(r.status === "proposed" ? { proposed: cands[0][0] } : {}), cands, ...(r.first ? { first: r.first.status } : {}) }; });
+  return { schema: SCHEMA, measure: "odds-against-keep", language, initial: { sha16: sha16(text), length: text.length }, tokens: out, counts, channel: channel ? "measured" : "uniform (unmeasured)", dials: { perr, margin, alpha, maxEdits, beam }, vocabulary: vocab.giver, expect, reentry, hyperlexicon: lexicon ? "asked" : "not asked" };
+}
