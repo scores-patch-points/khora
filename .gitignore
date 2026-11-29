@@ -40,3 +40,6 @@ native/eval/**
 !native/eval/**/*.rb
 !native/eval/**/*.m
 !native/eval/**/*.java
+
+# the cube domain rule: the recorded out-of-domain writes are a tracked file, not a log
+!/domain-baseline.jsonl
