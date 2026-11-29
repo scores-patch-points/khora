@@ -6,7 +6,7 @@
 // Pure orchestration over khora's own organs (native/); no reader, no model, no pharos write. The language gate is
 // reading.js::readerFor (the canonical door); this module names it as NUL so the spine reads as the cube.
 import { createHash } from "node:crypto";
-import { readerFor } from "../native/reading.js";
+import { readerFor } from "../../Zenodotus/native/reading.js";
 
 /** hold(text) -> { text, sha } — NUL·Ground. The original, kept exactly as given; everything after points back to it. */
 export function hold(text) {

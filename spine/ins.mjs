@@ -8,9 +8,9 @@
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { analyse, loadModel } from "../native/adapters/text/english-parser.js";
-import { karakaRows } from "../native/adapters/text/karaka-total.mjs";
-import { referentsInOrder } from "../native/adapters/text/referents-in-order.mjs";
+import { analyse, loadModel } from "../../Zenodotus/native/adapters/text/english-parser.js";
+import { karakaRows } from "../../Zenodotus/native/adapters/text/karaka-total.mjs";
+import { referentsInOrder } from "../../Zenodotus/native/adapters/text/referents-in-order.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PRIORS_HOME = process.env.KHORA_PRIORS_DIR ?? path.join(HERE, "..", "native", "priors");

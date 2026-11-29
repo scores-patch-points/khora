@@ -5,8 +5,8 @@
 //   SIG·Pattern spellings  relate each surface form to the form the grammar knows (variant spellings, recased)
 // Pure orchestration over khora's own adapters (native/adapters/text/); no parse, no model beyond the priors the
 // organs themselves read. A missing prior is a typed gap from the organ, never a silent substitution.
-import { sentences, tokenize } from "../native/adapters/text/ud-tokenizer.js";
-import { recaseEnglish } from "../native/adapters/text/recase.mjs";
+import { sentences, tokenize } from "../../Zenodotus/native/adapters/text/ud-tokenizer.js";
+import { recaseEnglish } from "../../Zenodotus/native/adapters/text/recase.mjs";
 
 /** sentencesOf(text, language) -> string[] — SIG·Ground. Sentences, split by the language's own cut. */
 export function sentencesOf(text, language = "eng") {
