@@ -1,0 +1,10 @@
+== fold-ref-speakers: head match, singletons ignored
+muc
+Recall: 33.10  Precision: 80.52  F1: 46.91
+bcub
+Recall: 20.38  Precision: 66.32  F1: 31.17
+ceafe
+Recall: 13.23  Precision: 50.93  F1: 21.01
+CoNLL score: 33.03
+== singletons INCLUDED
+CoNLL score: 32.04

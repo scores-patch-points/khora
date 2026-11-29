@@ -1,0 +1,2 @@
+arm fold-ref: 54.2 chars/ms over 143216 chars; marks 0 rows in 0 bytes (NaN a row, 0.0% of the text); beings 0, names held open as ambiguous 0
+GUMUD test eng arm fold-ref: docs 30, system mentions 2523, dropped (crossing, off-sentence) 21 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-test-fold-ref-speakers

@@ -1,0 +1,143 @@
+{
+ "key": "litbank-sealed.conllu",
+ "documents": 45,
+ "he_she_pronouns_with_gold": 3499,
+ "right": {
+  "fold": 1221,
+  "cheap": 1290,
+  "order": 1351,
+  "gate": 1355,
+  "stack": 1413,
+  "inverted": 1049,
+  "orderRand1": 1135,
+  "orderRand2": 1141,
+  "orderRand3": 1143,
+  "orderRand4": 1159,
+  "orderRand5": 1136,
+  "gateRand": 1307,
+  "stackRandOrder1": 1275,
+  "stackRandOrder2": 1260,
+  "stackRandOrder3": 1266,
+  "stackRandOrder4": 1278,
+  "stackRandOrder5": 1280,
+  "stackRandGate": 1372
+ },
+ "mean_orderRand": 1142.8,
+ "mean_stackRandOrder": 1271.8,
+ "paired": {
+  "order vs cheap": {
+   "better": 91,
+   "worse": 30,
+   "p": 0
+  },
+  "gate vs cheap": {
+   "better": 92,
+   "worse": 27,
+   "p": 0
+  },
+  "stack vs cheap": {
+   "better": 181,
+   "worse": 58,
+   "p": 0
+  },
+  "stack vs fold": {
+   "better": 310,
+   "worse": 118,
+   "p": 0
+  },
+  "cheap vs fold": {
+   "better": 246,
+   "worse": 177,
+   "p": 0.000924
+  },
+  "stack vs order": {
+   "better": 91,
+   "worse": 29,
+   "p": 0
+  },
+  "stack vs gate": {
+   "better": 89,
+   "worse": 31,
+   "p": 0
+  },
+  "order vs inverted": {
+   "better": 327,
+   "worse": 25,
+   "p": 0
+  },
+  "stack vs stackRandGate": {
+   "better": 103,
+   "worse": 62,
+   "p": 0.00176
+  },
+  "gate vs gateRand": {
+   "better": 79,
+   "worse": 31,
+   "p": 0.000005
+  },
+  "order vs orderRand1": {
+   "better": 242,
+   "worse": 26,
+   "p": 0
+  },
+  "stack vs stackRandOrder1": {
+   "better": 160,
+   "worse": 22,
+   "p": 0
+  },
+  "order vs orderRand2": {
+   "better": 229,
+   "worse": 19,
+   "p": 0
+  },
+  "stack vs stackRandOrder2": {
+   "better": 176,
+   "worse": 23,
+   "p": 0
+  },
+  "order vs orderRand3": {
+   "better": 228,
+   "worse": 20,
+   "p": 0
+  },
+  "stack vs stackRandOrder3": {
+   "better": 164,
+   "worse": 17,
+   "p": 0
+  },
+  "order vs orderRand4": {
+   "better": 210,
+   "worse": 18,
+   "p": 0
+  },
+  "stack vs stackRandOrder4": {
+   "better": 154,
+   "worse": 19,
+   "p": 0
+  },
+  "order vs orderRand5": {
+   "better": 235,
+   "worse": 20,
+   "p": 0
+  },
+  "stack vs stackRandOrder5": {
+   "better": 149,
+   "worse": 16,
+   "p": 0
+  }
+ },
+ "withheld": {
+  "gate": {
+   "n": 171,
+   "pointingWasRight": 28
+  },
+  "stack": {
+   "n": 173,
+   "pointingWasRight": 28
+  }
+ },
+ "pointed": {
+  "cheap": 1862,
+  "stack": 2200
+ }
+}

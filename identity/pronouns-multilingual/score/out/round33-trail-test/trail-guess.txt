@@ -1,0 +1,10 @@
+== trail-guess: head match, singletons ignored
+muc
+Recall: 17.63  Precision: 69.61  F1: 28.13
+bcub
+Recall: 11.03  Precision: 61.24  F1: 18.70
+ceafe
+Recall: 11.39  Precision: 47.10  F1: 18.35
+CoNLL score: 21.73
+== singletons INCLUDED
+CoNLL score: 22.51

@@ -1,0 +1,8 @@
+GUMUD-dev-read: whole-file CoNLL 19.98  mean of documents 19.13  unscored 0
+GUMUD-dev-read-names: whole-file CoNLL 14.8  mean of documents 14.41  unscored 0
+GUMUD-dev-trail-names: whole-file CoNLL 13.43  mean of documents 13.23  unscored 0
+GUMUD-dev-trail-guess: whole-file CoNLL 18.36  mean of documents 17.67  unscored 0
+GUMUD-dev-trail-commit: whole-file CoNLL 13.61  mean of documents 13.43  unscored 0
+GUMUD-dev-trail-names - GUMUD-dev-read-names: mean -1.18  95% [-2.32, -0.07]  higher 11 lower 16 equal 3 of 30
+GUMUD-dev-trail-guess - GUMUD-dev-read: mean -1.46  95% [-2.56, -0.34]  higher 9 lower 19 equal 2 of 30
+GUMUD-dev-trail-commit - GUMUD-dev-read: mean -5.70  95% [-8.16, -3.60]  higher 3 lower 26 equal 1 of 30

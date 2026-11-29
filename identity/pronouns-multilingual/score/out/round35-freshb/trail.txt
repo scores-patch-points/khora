@@ -1,0 +1,12 @@
+== round 34's fold (codec as it was): packed marks and the fold
+{"log":"trail","format":"phb","documents":40,"chars":210557,"rows":42405,"packBytes":187466,"encodeMs":4995,"compact":true,"fold":{"texts":40,"written":40,"reused":0,"gaps":[],"touched":17663230,"total":22184674},"foldMs":1088,"logBytes":318480}
+  seconds: 6.532178000
+== round 35's fold (clitics, lexicon, kinds): packed marks and the fold
+{"log":"trail","format":"phb","documents":40,"chars":210557,"rows":43204,"packBytes":186958,"encodeMs":6758,"compact":true,"fold":{"texts":40,"written":40,"reused":0,"gaps":[],"touched":18439309,"total":23016268},"foldMs":1220,"logBytes":336904}
+  seconds: 8.337237916
+== round 35's fold again over the unchanged log (must write nothing)
+{"log":"trail","format":"phb","documents":0,"chars":0,"rows":0,"packBytes":0,"compact":true,"fold":{"texts":40,"written":0,"reused":40,"gaps":[],"touched":10916638,"total":26952320},"foldMs":1260,"logBytes":336904}
+  seconds: 1.588006422
+== log bytes
+318480	log34/khora.phb
+336904	log35/khora.phb

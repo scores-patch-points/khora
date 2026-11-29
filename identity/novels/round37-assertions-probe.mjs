@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+// round37-assertions-probe.mjs <key.conllu> — EXPLORATORY: what the text says of each referent, typed by the kārakas (the-fold/fold-assertions.mjs), and how each assertion moves the reader's hold on that referent.
+// Counts by type and verdict over the file's documents, and the first examples of a kind contradicted within one frame and of a kind changed across frames. No gold is used; nothing is scored.
+import path from "node:path"; import { fileURLToPath } from "node:url";
+const W = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."); const { parseCorefUD } = await import(W + "/identity/pronouns-multilingual/fra/lib-corefud.mjs"); const PR = await import(W + "/native/the-fold/pharos-reading.mjs"); const F = await import(W + "/native/the-fold/pharos-fold.mjs"); const A = await import(W + "/native/the-fold/fold-assertions.mjs");
+const docs = parseCorefUD(process.argv[2]), g = await PR.grammarFor("eng", F.CANONICAL_FOLD.codec), tally = {}, ex = { contradicted: [], "changed-across-frames": [], changed: [] }; let sents = 0, withAny = 0, refs = 0, refsSaid = 0;
+for (const doc of docs) { const text = doc.sents.map((s) => s.text).join(" "), rows = PR.readingRows(g, text), body = F.foldReferents({ text, rows, cuts: PR.cutsOf(g, text), kinds: F.CANONICAL_FOLD.kinds }).body, refAt = new Map(), face = new Map();
+  for (const r of body.referents) for (const [a, b] of r.spans) { refAt.set(a, r.ref); if (!face.has(r.ref)) face.set(r.ref, text.slice(a, b)); } for (const x of [...body.guess, ...(body.neuter ?? [])]) refAt.set(x.at[0], x.ref);
+  const as = A.assertionsFromRows(rows, refAt), mv = A.movementOf(as); sents += new Set(rows.map((r) => r.s)).size; withAny += new Set(as.map((a) => a.s)).size; refs += body.referents.length; refsSaid += new Set(as.map((a) => a.ref)).size;
+  const prevOf = new Map(); for (const m of mv) { const k = `${m.type}${m.verdict ? ":" + m.verdict : ""}`; tally[k] = (tally[k] ?? 0) + 1; const pk = `${m.ref}|${m.type}`; if (m.verdict && ex[m.verdict] && ex[m.verdict].length < 5) ex[m.verdict].push(`${doc.id}: ${face.get(m.ref)} — ${(prevOf.get(pk) ?? []).slice(-2).join(", ")} -> ${m.value} [${m.frameKey}]`); (prevOf.get(pk) ?? prevOf.set(pk, []).get(pk)).push(`${m.value} [${m.frameKey}]`); } }
+console.log(JSON.stringify({ documents: docs.length, sentences: sents, sentencesThatSaySomethingOfAReferent: withAny, referents: refs, referentsSomethingIsSaidOf: refsSaid }));
+console.log(Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join("; "));
+for (const [k, v] of Object.entries(ex)) { console.log(`\n${k}:`); for (const x of v) console.log("  " + x); }

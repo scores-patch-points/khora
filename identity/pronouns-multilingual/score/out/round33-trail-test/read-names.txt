@@ -1,0 +1,10 @@
+== read-names: head match, singletons ignored
+muc
+Recall: 12.66  Precision: 61.04  F1: 20.97
+bcub
+Recall: 9.43  Precision: 56.95  F1: 16.18
+ceafe
+Recall: 11.57  Precision: 52.35  F1: 18.95
+CoNLL score: 18.70
+== singletons INCLUDED
+CoNLL score: 19.78
