@@ -111,6 +111,26 @@ export async function rowsOfFor(stem) {
   return p;
 }
 
+/** The parser for a stem with the Pāṇini-faithful role labels added to each row (`paniniRoles`; adapters/text/panini-roles.mjs). Opt-in and additive: the rows are the canonical ones plus that field.
+ *  English only; any other stem is a typed gap (`no_panini_table`), never English by default, and missing priors a typed gap that names the build script. The gap is kept on `.paniniGap`. */
+export async function rowsOfWithPaniniRoles(stem, { wiktionary = true } = {}) {
+  const p = await rowsOfFor(stem);
+  if (!p.rowsOf || p.gap) return p;
+  const { withPaniniRoles, paniniRolesOf, paniniPriors, nounClassOfLemma } = await import("./adapters/text/panini-roles.mjs");
+  const probe = paniniRolesOf([], { stem });
+  const q = { ...p, paniniGap: probe.gap ? probe : null };
+  if (probe.gap) return q;
+  // the Wiktionary fallback for a noun WordNet misses (panini-wikt.mjs); a pack that is not here is a typed gap beside the read, the labeller still runs on WordNet
+  let nounFallback = null;
+  if (wiktionary) {
+    const { wiktionaryNounFallback } = await import("./adapters/text/panini-wikt.mjs"), nouns = paniniPriors().nouns;
+    const wf = wiktionaryNounFallback({ rowsOf: (g) => p.rowsOf(g), nounClassOf: (w) => nounClassOfLemma(w, nouns) });
+    nounFallback = wf.fn; if (wf.gap) q.paniniWiktGap = wf.gap;
+  }
+  q.rowsOf = (t, o) => { const rows = p.rowsOf(t, o); return Array.isArray(rows) ? withPaniniRoles(rows, { stem, nounFallback }).rows : rows; };
+  return q;
+}
+
 /** READ ONE MESSAGE (mechanic 5): which language is it, then its rows; when no codec can read it, a typed gap and no rows. NEVER English by default (nexus rule 8).
  *  The man in the box asks what language a line is before he reads it (adapters/text/language-gate.mjs: the language identifier, then how much of it is English the reader knows).
  *    readerFor(text, { thread, known }) -> { rows, language, evidence, parseBy?, gap: null | { gap: "no_codec" | "no_language", language: <stem>|null, evidence: "script" | "detector", detail, candidate?, readable, knownToEnglish } }
@@ -139,7 +159,7 @@ export async function readerFor(text, { thread = null, known = null } = {}) {
 
 /** THE MASTER PIPELINE under Node: read-core.mjs::readDocument asking the hyperlexicon through its door (lexicon: "hyperlexicon", the
  *  default), or a caller's own lexicon organ, or false to read without one. `rows: true` adds the universal parse (entry.parse). */
-export async function readDocument(text, { language = null, lexicon = "hyperlexicon", rows = false, ...opts } = {}) {
+export async function readDocument(text, { language = null, lexicon = "hyperlexicon", rows = false, paniniRoles = true, ...opts } = {}) {
   assertPharos(); // khora works only through pharos: its rules are held there (pharos-gate.mjs)
   const stem = (language ? stemOf(language) : null) ?? languageContextFor(String(text ?? ""), {}).language ?? "eng";
   const lex = isDefault(lexicon) ? lexiconFor(stem) : lexicon || null;
@@ -150,7 +170,7 @@ export async function readDocument(text, { language = null, lexicon = "hyperlexi
   // through it. Only with neither is the parse a gap.
   let parser = null;
   if (rows && !opts.rowsOf) {
-    if (!unknown) parser = await rowsOfFor(stem);
+    if (!unknown) parser = paniniRoles ? await rowsOfWithPaniniRoles(stem) : await rowsOfFor(stem);
     else {
       const { codecStatus } = await import("./adapters/text/grammar-ud.js");
       const st = codecStatus(language);
@@ -163,6 +183,8 @@ export async function readDocument(text, { language = null, lexicon = "hyperlexi
   assertPrimed(w, { allowDegraded: opts.allowDegraded === true });
   if (!w.aliasReport?.nonPersonal) noteMissingRuling(w, opts.readerOptions ?? {});
   if (parser?.gap) (w.gaps ??= []).push({ gap: "no_parser", stem, detail: parser.gap });
+  if (parser?.paniniWiktGap) (w.gaps ??= []).push({ gap: parser.paniniWiktGap.gap, stem, detail: parser.paniniWiktGap.detail });
+  if (parser?.paniniGap) (w.gaps ??= []).push({ gap: parser.paniniGap.gap, stem, detail: parser.paniniGap.detail });
   if (parser?.by && w.parse) w.parseBy = parser.by;
   if (!lex) w.aliasReport = { giver: null, rows: [], gap: lexicon === false ? "the caller read without the hyperlexicon" : `no hyperlexicon is filed for ${stem}` };
   return recordRead(w, text, { door: "native/reading.js#readDocument", allowDegraded: opts.allowDegraded === true }); // written into pharos, or refused (pharos rules WRITES-TO-PHAROS, FULL-CAPACITY)

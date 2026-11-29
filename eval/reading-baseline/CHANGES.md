@@ -229,3 +229,15 @@ files changed since the last record: native/the-fold/fold-coref.mjs, native/the-
 
 ## 2026-11-29: gate (reading.js readerFor): a codec catalogued but not built on this machine is the gap codec_not_vendored (with licence and the build command) instead of no_codec; grammar-ud.js maps the gate's stems fas -> pes and cmn-hans -> cmn, whose codecs were on disk. No English path changed: sha256 of the full readDocument output for two English passages is identical on origin/main (c3e7f93) and on this branch merged with it (987d2dee3163...). Metrics unchanged and not re-measured, because nothing that produces them was touched.
 files changed since the last record: native/reading.js
+
+## 2026-11-29: ADDITIVE, opt-in: native/adapters/text/panini-roles.mjs (Pāṇini-faithful role labels, English only, other stems a typed gap) and its two shipped priors (verbnet-classes-en.json, noun-class-en.json); reading.js gains rowsOfWithPaniniRoles and readDocument({ paniniRoles }). The default read is unchanged (rows without the flag carry no paniniRoles, karaka fields identical: checked on a repeated sentence, 80 karaka fields in both). Parity with the frozen Python labeller: 0 of 1,655 labels differ on 200 Treebank sentences (exploratory, wsj sample). No precision or coverage figure of the reader changed.
+files changed since the last record: native/reading.js, native/adapters/text/panini-roles.mjs, native/priors-shipped/verbnet-classes-en.json, native/priors-shipped/noun-class-en.json
+
+## 2026-11-29: ADDITIVE, opt-in: panini-wikt.mjs, the Wiktionary fallback (local slim pack, snapshot 2026-10-01 v2, sha256 3ca48e8a) for a noun WordNet misses in the Pāṇini role labeller; the gloss is read by the reader and its head noun's WordNet class is used. Default read unchanged. Held on Treebank dev (wsj<=100, exploratory) and test (wsj>=101, REUSED from PREREG-PANINI-LABELLER): effect is ~0 (kāla recall 42.7->42.8 dev, 45.3->45.4 test; adhikaranya credit precision 75.6->75.9 dev, 72.4->72.7 test); WordNet misses are rare in this data.
+files changed since the last record: native/reading.js, native/adapters/text/panini-roles.mjs, native/adapters/text/panini-wikt.mjs
+
+## 2026-11-29: verbnet-classes-en.json licence note: redistribution confirmed by the owner 2026-11-29 (metadata only; no label changes)
+files changed since the last record: native/priors-shipped/verbnet-classes-en.json
+
+## 2026-11-29: WIRED IN (owner 2026-11-29, 'wire it in'; both): readDocument({ rows }) adds paniniRoles by default for English (paniniRoles:false turns it off; another language is a typed gap no_panini_table), and the fold door (fold-door.mjs) packs paniniRoles into the text-marks rows and reports a summary on fold.paniniRoles (KHORA_NO_PANINI_ROLES=1 turns it off). New: panini-doc.mjs. Wiktionary fallback on by default. The canonical read's cast, bindings, edges and karaka fields are unchanged; the labels are an added row field.
+files changed since the last record: native/reading.js, native/the-fold/fold-door.mjs, native/adapters/text/panini-doc.mjs
