@@ -113,13 +113,21 @@ export async function rowsOfFor(stem) {
 
 /** The parser for a stem with the Pāṇini-faithful role labels added to each row (`paniniRoles`; adapters/text/panini-roles.mjs). Opt-in and additive: the rows are the canonical ones plus that field.
  *  English only; any other stem is a typed gap (`no_panini_table`), never English by default, and missing priors a typed gap that names the build script. The gap is kept on `.paniniGap`. */
-export async function rowsOfWithPaniniRoles(stem) {
+export async function rowsOfWithPaniniRoles(stem, { wiktionary = true } = {}) {
   const p = await rowsOfFor(stem);
   if (!p.rowsOf || p.gap) return p;
-  const { withPaniniRoles, paniniRolesOf } = await import("./adapters/text/panini-roles.mjs");
+  const { withPaniniRoles, paniniRolesOf, paniniPriors, nounClassOfLemma } = await import("./adapters/text/panini-roles.mjs");
   const probe = paniniRolesOf([], { stem });
   const q = { ...p, paniniGap: probe.gap ? probe : null };
-  if (!probe.gap) q.rowsOf = (t, o) => { const rows = p.rowsOf(t, o); return Array.isArray(rows) ? withPaniniRoles(rows, { stem }).rows : rows; };
+  if (probe.gap) return q;
+  // the Wiktionary fallback for a noun WordNet misses (panini-wikt.mjs); a pack that is not here is a typed gap beside the read, the labeller still runs on WordNet
+  let nounFallback = null;
+  if (wiktionary) {
+    const { wiktionaryNounFallback } = await import("./adapters/text/panini-wikt.mjs"), nouns = paniniPriors().nouns;
+    const wf = wiktionaryNounFallback({ rowsOf: (g) => p.rowsOf(g), nounClassOf: (w) => nounClassOfLemma(w, nouns) });
+    nounFallback = wf.fn; if (wf.gap) q.paniniWiktGap = wf.gap;
+  }
+  q.rowsOf = (t, o) => { const rows = p.rowsOf(t, o); return Array.isArray(rows) ? withPaniniRoles(rows, { stem, nounFallback }).rows : rows; };
   return q;
 }
 
@@ -175,6 +183,7 @@ export async function readDocument(text, { language = null, lexicon = "hyperlexi
   assertPrimed(w, { allowDegraded: opts.allowDegraded === true });
   if (!w.aliasReport?.nonPersonal) noteMissingRuling(w, opts.readerOptions ?? {});
   if (parser?.gap) (w.gaps ??= []).push({ gap: "no_parser", stem, detail: parser.gap });
+  if (parser?.paniniWiktGap) (w.gaps ??= []).push({ gap: parser.paniniWiktGap.gap, stem, detail: parser.paniniWiktGap.detail });
   if (parser?.paniniGap) (w.gaps ??= []).push({ gap: parser.paniniGap.gap, stem, detail: parser.paniniGap.detail });
   if (parser?.by && w.parse) w.parseBy = parser.by;
   if (!lex) w.aliasReport = { giver: null, rows: [], gap: lexicon === false ? "the caller read without the hyperlexicon" : `no hyperlexicon is filed for ${stem}` };
