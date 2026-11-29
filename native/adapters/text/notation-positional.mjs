@@ -40,6 +40,7 @@ const GLYPH_TO_CODE = Object.freeze({ ...Object.fromEntries(Object.entries(OPERA
 const GREEK_TO_CODE = Object.freeze({ ...Object.fromEntries(Object.entries(OPERATOR_GREEK).map(([c, g]) => [g, c])) });
 const CODES = new Set(Object.keys(OPERATOR_GLYPHS));
 export const SEPARATOR = "▸";
+export const SEPARATOR_ASCII = "|";   // type it like SQL: g | EVA Maria
 export const HOLE = "_";
 export const SEPARATOR_WIDTH_MEASURED = false; // tapestry must measure before printing
 
@@ -68,10 +69,14 @@ export function parsePositional(line) {
   const raw = String(line ?? "").trim();
   if (!raw) throw new Error("empty line");
   let ground = null, rest = raw;
-  const sep = rest.indexOf(SEPARATOR);
-  if (sep >= 0) {
-    ground = rest.slice(0, sep).trim();
-    rest = rest.slice(sep + SEPARATOR.length).trim();
+  const uIdx = rest.indexOf(SEPARATOR);        // ▸
+  const aIdx = rest.indexOf(SEPARATOR_ASCII);  // |
+  let sepIdx = -1, sepLen = 0;
+  if (uIdx >= 0 && (aIdx < 0 || uIdx < aIdx)) { sepIdx = uIdx; sepLen = SEPARATOR.length; }
+  else if (aIdx >= 0) { sepIdx = aIdx; sepLen = SEPARATOR_ASCII.length; }
+  if (sepIdx >= 0) {
+    ground = rest.slice(0, sepIdx).trim();
+    rest = rest.slice(sepIdx + sepLen).trim();
     if (!ground) throw new Error("empty ground context before the separator");
   }
   let op = null, after = "";
@@ -95,11 +100,22 @@ export function parsePositional(line) {
 
 function slotText(s) { return s.kind === "hole" ? HOLE : s.value; }
 
-/** printPositional(ast) -> the canonical string. */
-export function printPositional(ast) {
-  const act = ast.operatorSurface + (ast.slots.length ? " " + ast.slots.map(slotText).join(" ") : "");
-  return ast.ground ? `${ast.ground} ${SEPARATOR} ${act}` : act;
+/** printPositional(ast, { ascii, glyph }) -> the canonical string.
+ *  surface (default): whatever operator surface was written, with ▸.
+ *  ascii:  3-letter code and `|`  — type it like SQL (`g | EVA Maria`).
+ *  glyph:  the operator glyph and ▸ (`g ▸ ⊨ Maria`). */
+export function printPositional(ast, { ascii = false, glyph = false } = {}) {
+  const op = ascii ? ast.operator : glyph ? (OPERATOR_GLYPHS[ast.operator] ?? ast.operatorSurface) : ast.operatorSurface;
+  const sep = ascii ? ` ${SEPARATOR_ASCII} ` : ` ${SEPARATOR} `;
+  const act = op + (ast.slots.length ? " " + ast.slots.map(slotText).join(" ") : "");
+  return ast.ground ? `${ast.ground}${sep}${act}` : act;
 }
+
+/** toAscii(line) -> the same expression in plain keyboard characters. */
+export function toAscii(line) { return printPositional(parsePositional(line), { ascii: true }); }
+
+/** toGlyph(line) -> the same expression in canonical glyphs. */
+export function toGlyph(line) { return printPositional(parsePositional(line), { glyph: true }); }
 
 /** originOf(ast) -> "position" | the decal that overrode position | null (redundant). */
 export function originOf(ast) {
@@ -120,11 +136,11 @@ export function lintPositional(line) {
 }
 
 /** canonicalSpelling(opCode, grain, { ground = "g" } = {}) -> the one canonical string for a cell. */
-export function canonicalSpelling(opCode, grain, { ground = "g" } = {}) {
+export function canonicalSpelling(opCode, grain, { ground = "g", ascii = false } = {}) {
   const op = operatorAt(opCode);
   if (!op) throw new Error(`unknown operator ${opCode}`);
   const places = grain === "Ground" ? "" : grain === "Pattern" ? " " + HOLE : " x";
-  return `${ground} ${SEPARATOR} ${op.surface}${places}`;
+  return ascii ? `${ground} ${SEPARATOR_ASCII} ${op.code}${places}` : `${ground} ${SEPARATOR} ${op.surface}${places}`;
 }
 
-export default { SEPARATOR, HOLE, SEPARATOR_WIDTH_MEASURED, operatorAt, grainOf, parsePositional, printPositional, originOf, lintPositional, canonicalSpelling };
+export default { SEPARATOR, SEPARATOR_ASCII, HOLE, SEPARATOR_WIDTH_MEASURED, operatorAt, grainOf, parsePositional, printPositional, toAscii, toGlyph, originOf, lintPositional, canonicalSpelling };

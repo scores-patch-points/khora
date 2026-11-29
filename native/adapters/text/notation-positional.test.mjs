@@ -59,3 +59,35 @@ test("redundant decal is an error; a departing decal is an allowed override", ()
 test("the ground context makes ∅(field) Ground, not ambiguous", () => {
   assert.equal(N.parsePositional("field ▸ ∅").grain, "Ground");
 });
+
+// ── ASCII mode: type it like SQL, no glyphs needed ──────────────────────
+test("ascii: g | EVA Maria reads as Figure; bare and hole as Ground/Pattern", () => {
+  assert.equal(N.parsePositional("g | EVA Maria").grain, "Figure");
+  assert.equal(N.parsePositional("g | EVA").grain, "Ground");
+  assert.equal(N.parsePositional("g | EVA _").grain, "Pattern");
+});
+
+test("ascii: 27 cells have distinct ascii spellings that round-trip", () => {
+  const seen = new Set();
+  for (const op of OPS) for (const g of GRAINS) {
+    const s = N.canonicalSpelling(op, g, { ascii: true });
+    assert.ok(!seen.has(s), `dup ${s}`);
+    seen.add(s);
+    assert.equal(N.printPositional(N.parsePositional(s), { ascii: true }), s, s);
+  }
+  assert.equal(seen.size, 27);
+});
+
+test("toAscii / toGlyph translate the same expression both ways", () => {
+  assert.equal(N.toAscii("g ▸ ⊨ Maria"), "g | EVA Maria");
+  assert.equal(N.toGlyph("g | EVA Maria"), "g ▸ ⊨ Maria");
+  assert.equal(N.toAscii(N.toGlyph("g | CON A B")), "g | CON A B");
+});
+
+test("ascii codes work for every operator", () => {
+  for (const op of OPS) {
+    const ast = N.parsePositional(`g | ${op} x`);
+    assert.equal(ast.operator, op);
+    assert.equal(ast.grain, "Figure");
+  }
+});
