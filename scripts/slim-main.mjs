@@ -56,12 +56,24 @@ export function plan() {
     const named = spawnSync("git", ["grep", "-l", "-F", "--", f, "--", ".", ":!eval", ":!identity", `:!${f}`, `:!${base}.test.mjs`, ":!*.md"], { encoding: "utf8" }).stdout.trim();
     if (!named) rootCut.push(f);
   }
-  const cutSet = new Set(rootCut);
-  for (const f of rootCut) { if (f.endsWith(".test.mjs")) { const subject = f.replace(/\.test\.mjs$/, ".mjs"); if (root.has(subject) && !cutSet.has(subject)) continue; } remove.add(f); }   // a test of a module that stays, stays
+  const docs = ["README.md", "CLAUDE.md"].map((d) => (fs.existsSync(d) ? fs.readFileSync(d, "utf8") : "")).join("\n");
+  const namedInDocs = (f) => docs.includes(f);   // found in CI on the first run: README links two design docs that the first cut had removed
+  const cutSet = new Set(rootCut.filter((f) => !namedInDocs(f)));
+  for (const f of [...cutSet]) { if (f.endsWith(".test.mjs")) { const subject = f.replace(/\.test\.mjs$/, ".mjs"); if (root.has(subject) && !cutSet.has(subject)) continue; } remove.add(f); }   // a test of a module that stays, stays
   return { tracked: tracked.size, keep, remove: [...remove].sort() };
 }
 
 const failing = (log) => lines(log).filter((l) => /^not ok \d+ - /.test(l) && !l.includes("# TODO")).map((l) => l.replace(/^not ok \d+ - /, "").slice(0, 90)).sort();   // regex-ok: TAP lines, not language
+const SUITES = ["test", "test:organs", "test:heimdall", "test:code"];   // the npm scripts the native-kernel workflow runs, in its order
+const wiringOk = () => spawnSync("node", ["scripts/check-wiring.mjs"], { encoding: "utf8" }).status === 0;   // CI's first step: no NEW script or doc may name a missing file
+const runSuite = (name, label) => { console.error(`slim-main: npm run ${name} (${label}) ...`); const r = spawnSync("npm", ["run", name, "--if-present"], { encoding: "utf8", maxBuffer: 1 << 29, timeout: 1500000 }); const out = (r.stdout ?? "") + (r.stderr ?? ""); const m = out.match(/^# tests (\d+)[\s\S]*?^# pass (\d+)[\s\S]*?^# fail (\d+)/m); return { suite: name, tests: m ? +m[1] : null, fail: m ? +m[3] : null, status: r.status, failing: failing(out) }; };   // regex-ok: TAP summary
+const runAll = (label) => ({ wiring: wiringOk(), suites: SUITES.map((n) => runSuite(n, label)) });
+const pruneScripts = (removed) => {   // a package.json script that names a removed file would fail CI's wiring check: drop it, and say which
+  const raw = fs.readFileSync("package.json", "utf8"), pkg = JSON.parse(raw), dropped = [];
+  for (const [k, v] of Object.entries(pkg.scripts ?? {})) if ([...removed].some((f) => String(v).includes(f))) { dropped.push(k); delete pkg.scripts[k]; }
+  if (dropped.length) fs.writeFileSync("package.json", JSON.stringify(pkg, null, raw.startsWith('{\n  ') ? 2 : 1) + "\n");
+  return dropped;
+};
 const runTests = (label) => { console.error(`slim-main: npm test (${label}) ...`); const r = spawnSync("npm", ["test"], { encoding: "utf8", maxBuffer: 1 << 29, timeout: 1500000 }); const out = (r.stdout ?? "") + (r.stderr ?? ""); const m = out.match(/^# tests (\d+)[\s\S]*?^# pass (\d+)[\s\S]*?^# fail (\d+)/m); return { tests: m ? +m[1] : null, pass: m ? +m[2] : null, fail: m ? +m[3] : null, failing: failing(out) }; };   // regex-ok: TAP summary
 
 const p = plan();
@@ -84,14 +96,16 @@ if (!SKIP_ARCHIVE) {
   if (remote !== before) die(`the archive's main (${remote}) is not ${before}: nothing was removed`);
   console.error("slim-main: archive verified.");
 }
-const base = runTests("baseline, before the cut");
-if (base.tests === null) die("could not read the baseline test summary");
+const base = runAll("baseline, before the cut");
+if (base.suites[0].tests === null) die("could not read the baseline test summary");
+if (!base.wiring) console.error("slim-main: note: check-wiring already fails on the unslimmed tree; it will be compared, not required");
 git("checkout", "-b", BRANCH);
 for (let i = 0; i < p.remove.length; i += 500) git("rm", "-q", "--", ...p.remove.slice(i, i + 500));
-const after = runTests("after the cut");
-const same = JSON.stringify(base.failing) === JSON.stringify(after.failing) && base.tests === after.tests;
-console.log(JSON.stringify({ before: base, after, identical: same }, null, 1));
+const droppedScripts = pruneScripts(p.remove); if (droppedScripts.length) { git("add", "package.json"); console.error(`slim-main: dropped package.json scripts that named removed files: ${droppedScripts.join(", ")}`); }
+const after = runAll("after the cut");
+const same = (!base.wiring || after.wiring) && base.suites.every((b, i) => { const a = after.suites[i]; return a.tests === b.tests && JSON.stringify(a.failing) === JSON.stringify(b.failing) && a.status === b.status; });
+console.log(JSON.stringify({ before: base, after, droppedScripts, identical: same }, null, 1));
 if (!same) { console.error(`slim-main: the failing set or the test count CHANGED. Nothing committed; the cut is staged on ${BRANCH}. Restore with: git reset --hard && git checkout main`); process.exit(2); }
-git("commit", "-q", "-m", `slim main: remove ${p.remove.length} non-essential files (${p.tracked} -> ${p.tracked - p.remove.length} tracked)\n\nThe full tree at ${before} is in ${SKIP_ARCHIVE ? "git history only" : `${ARCHIVE} (main = ${before}) and in git history`}.\nnpm test: ${base.tests} tests, ${base.fail} fail before and after, the same failing set.`);
+git("commit", "-q", "-m", `slim main: remove ${p.remove.length} non-essential files (${p.tracked} -> ${p.tracked - p.remove.length} tracked)\n\nThe full tree at ${before} is in ${SKIP_ARCHIVE ? "git history only" : `${ARCHIVE} (main = ${before}) and in git history`}.\nnpm test, test:organs, test:heimdall, test:code and check-wiring: the same counts and the same failing set before and after.`);
 console.error(`slim-main: committed on ${BRANCH}.`);
 if (PUSH) { git("push", "-u", "origin", BRANCH); console.error(`slim-main: pushed ${BRANCH}. Open a PR; do not merge without the owner.`); } else console.error(`slim-main: not pushed. To push: git push -u origin ${BRANCH}`);
