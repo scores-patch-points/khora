@@ -21,7 +21,7 @@ for lem in vn.lemmas():
         m=re.match(r"[a-z_]+-(\d+(?:\.\d+)*)",c)
         if m: ids.add(m.group(1))
     if ids and lem.isalpha(): cls[lem.lower()]=sorted(ids,key=lambda s:[int(x) for x in s.split(".")])
-json.dump(dict(schema="VerbClassPrior@1",giver="VerbNet 3 (University of Colorado), via the NLTK data distribution verbnet3.zip",licence="as distributed with VerbNet 3 (verbs.colorado.edu); to be confirmed by the owner before redistribution",source_sha256_16=zips["verbnet3"],built=datetime.date.today().isoformat(),builtBy="scripts/build-panini-priors.py",
+json.dump(dict(schema="VerbClassPrior@1",giver="VerbNet 3 (University of Colorado), via the NLTK data distribution verbnet3.zip",licence="as distributed with VerbNet 3 (verbs.colorado.edu); redistribution confirmed by the owner 2026-11-29",source_sha256_16=zips["verbnet3"],built=datetime.date.today().isoformat(),builtBy="scripts/build-panini-priors.py",
     note="class numbers only (e.g. 10.1 remove, 51.2 leave, 13.1 give); sub-classes are folded to their numeric class; a lemma absent here has no class: a typed gap in the consumer",classes=dict(sorted(cls.items()))),open(os.path.join(out,"verbnet-classes-en.json"),"w"),ensure_ascii=False,separators=(",",":"))
 COARSE={"noun.time":"time","noun.person":"person","noun.group":"person","noun.feeling":"abstract","noun.state":"abstract","noun.attribute":"abstract","noun.cognition":"abstract","noun.act":"abstract","noun.event":"abstract","noun.motive":"abstract","noun.phenomenon":"abstract","noun.communication":"abstract","noun.location":"place"}
 nc={}

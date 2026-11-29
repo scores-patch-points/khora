@@ -235,3 +235,6 @@ files changed since the last record: native/reading.js, native/adapters/text/pan
 
 ## 2026-11-29: ADDITIVE, opt-in: panini-wikt.mjs, the Wiktionary fallback (local slim pack, snapshot 2026-10-01 v2, sha256 3ca48e8a) for a noun WordNet misses in the Pāṇini role labeller; the gloss is read by the reader and its head noun's WordNet class is used. Default read unchanged. Held on Treebank dev (wsj<=100, exploratory) and test (wsj>=101, REUSED from PREREG-PANINI-LABELLER): effect is ~0 (kāla recall 42.7->42.8 dev, 45.3->45.4 test; adhikaranya credit precision 75.6->75.9 dev, 72.4->72.7 test); WordNet misses are rare in this data.
 files changed since the last record: native/reading.js, native/adapters/text/panini-roles.mjs, native/adapters/text/panini-wikt.mjs
+
+## 2026-11-29: verbnet-classes-en.json licence note: redistribution confirmed by the owner 2026-11-29 (metadata only; no label changes)
+files changed since the last record: native/priors-shipped/verbnet-classes-en.json

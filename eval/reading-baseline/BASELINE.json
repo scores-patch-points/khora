@@ -261,7 +261,7 @@
   "native/adapters/text/speakers.js": "c1dbe7ef2562deabea22e0a341ab3e13ec7126622953bf42c37ccaeb145e5aed",
   "native/adapters/text/panini-roles.mjs": "721fcaa09345be79d0d2e39633270ba3e08e5f69d4891be3dee4b98e7675cb1d",
   "native/adapters/text/panini-wikt.mjs": "73461a49a826c458cbb71cc4a1aadcdcbab56fdbcdb1d8e6fc7f62099d6657c3",
-  "native/priors-shipped/verbnet-classes-en.json": "9fa81bf04100058c6ef756f59574d6c5875a2f8f9aae462f510d8e554a7ecd12",
+  "native/priors-shipped/verbnet-classes-en.json": "7a283a82c879e47d65700d55637a6e1fa587699ba461d5e9956fc4553c8f3f96",
   "native/priors-shipped/noun-class-en.json": "a356da32991fd1e745082d197629d103330baf45874363d51aedde0d25390c15"
  },
  "recorded": "2026-11-29"
