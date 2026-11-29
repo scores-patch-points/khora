@@ -13,7 +13,7 @@ import { karakaRows } from "../../Zenodotus/native/adapters/text/karaka-total.mj
 import { referentsInOrder } from "../../Zenodotus/native/adapters/text/referents-in-order.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PRIORS_HOME = process.env.KHORA_PRIORS_DIR ?? path.join(HERE, "..", "native", "priors");
+const PRIORS_HOME = process.env.KHORA_PRIORS_DIR ?? path.join(HERE, "..", "..", "janus", "priors");
 const modelPath = (name) => path.join(PRIORS_HOME, name);
 const haveModel = (name) => { try { return fs.existsSync(modelPath(name)); } catch { return false; } };
 
