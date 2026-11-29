@@ -1,0 +1,15 @@
+#!/bin/bash
+# run-round36.sh <key.conllu with heads> <split name> <work dir> — PREREG-ROUND36: round 35's fold against the same fold with the document's declared speaker turns (and the reader's episodes written), through compact packed binary logs; then the episodes against the declared blocks and the gold centering transitions. One run.
+cd "$(dirname "$0")/../../.." || exit 1; export KHORA_PRIORS_DIR=${KHORA_PRIORS_DIR:-$HOME/Documents/janus/priors}; export COREFUD_FILE=$1; SP=$2; WORK=$3; PY=${COREFUD_PY:-python3}; S=identity/givers/corefud-scorer/corefud-scorer.py
+export PHAROS_HOME=${PHAROS_HOME:-../pharos} PHAROS_LOG=trail PHAROS_FORMAT=phb TRAIL_COMPACT=1 FOLD_CLITICS=1 FOLD_LEXICON=1; D=identity/pronouns-multilingual/score/out; R=$D/round36-$SP; P=identity/pronouns-multilingual/score/predict-corefud.mjs; mkdir -p $R $WORK; rm -rf $WORK/log35 $WORK/log36
+K35='{"speakers":true,"nominals":"head","compounds":true,"neuter":{"window":2},"admit":true,"constructs":{"appositions":true}}'; K36='{"speakers":"turn","nominals":"head","compounds":true,"neuter":{"window":2},"admit":true,"constructs":{"appositions":true},"episodes":"both"}'
+t() { local a=$(date +%s.%N); "$@"; local b=$(date +%s.%N); echo "  seconds: $(echo "$b - $a" | bc)"; }
+{ echo "== round 35's fold"; PHAROS=$WORK/log35 FOLD_KINDS=$K35 t node identity/pronouns-multilingual/score/trail-write-packed.mjs eng
+  echo "== round 36's fold (declared blocks kept with the marks; speakers by turn; episodes written)"; PHAROS=$WORK/log36 FOLD_KINDS=$K36 FOLD_BLOCKS=1 t node identity/pronouns-multilingual/score/trail-write-packed.mjs eng
+  echo "== round 36's fold again over the unchanged log (must write nothing)"; PHAROS=$WORK/log36 FOLD_KINDS=$K36 FOLD_BLOCKS=1 t node identity/pronouns-multilingual/score/trail-write-packed.mjs eng --again
+  echo "== log bytes"; du -b $WORK/log35/* $WORK/log36/* | sed 's|'$WORK'/||'; } > $R/trail.txt 2>&1; cat $R/trail.txt
+PHAROS=$WORK/log35 ARM=trail-full FOLD_TAG=r35 node $P GUMUD $SP eng > $R/trail-r35.write.txt 2>&1 || { echo "r35 arm failed"; tail -3 $R/trail-r35.write.txt; exit 1; }
+PHAROS=$WORK/log36 ARM=trail-full FOLD_TAG=r36 node $P GUMUD $SP eng > $R/trail-r36.write.txt 2>&1 || { echo "r36 arm failed"; tail -3 $R/trail-r36.write.txt; exit 1; }; tail -2 $R/trail-r36.write.txt
+for arm in trail-full-r35 trail-full-r36; do O=$D/GUMUD-$SP-$arm; { echo "== $arm: head match, singletons ignored"; $PY $S $O/key.conllu $O/sys.conllu -m muc bcub ceafe 2>&1 | grep -E "^(muc|bcub|ceafe)|Recall|CoNLL"; echo "== singletons INCLUDED"; $PY $S $O/key.conllu $O/sys.conllu -s -m muc bcub ceafe 2>&1 | grep -E "CoNLL"; } > $R/$arm.txt 2>&1; echo "$arm $(grep -m1 CoNLL $R/$arm.txt)"; done
+$PY identity/pronouns-multilingual/score/per-doc-conll.py $S $R/per-document.json $D/GUMUD-$SP-trail-full-r35 $D/GUMUD-$SP-trail-full-r36 GUMUD-$SP-trail-full-r35:GUMUD-$SP-trail-full-r36 | tee $R/per-document.txt
+node identity/novels/round36-episodes.mjs $1 $R/episodes.json | tee $R/episodes.txt

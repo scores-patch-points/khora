@@ -40,7 +40,7 @@ export function plan() {
   }
   const regDir = "native/adapters/text/pronoun-registers";
   for (const f of tracked) if (f.startsWith(`${regDir}/`) && f.endsWith(".json")) { try { const r = JSON.parse(fs.readFileSync(f, "utf8"))?.evaluation?.resultsFile; if (r && tracked.has(r)) keep.add(r); } catch { /* an unreadable register keeps nothing extra */ } }
-  const remove = new Set([...tracked].filter((f) => /^(eval|identity)\//.test(f) && !keep.has(f)));   // regex-ok: a path prefix
+  const remove = new Set();   // filled after the keep scan below
 
   // root files: reachable from kept code (named in a kept area, then followed through relative imports) stay
   const root = new Set([...tracked].filter((f) => !f.includes("/")));
@@ -59,15 +59,42 @@ export function plan() {
   const docs = ["README.md", "CLAUDE.md"].map((d) => (fs.existsSync(d) ? fs.readFileSync(d, "utf8") : "")).join("\n");
   const namedInDocs = (f) => docs.includes(f);   // found in CI on the first run: README links two design docs that the first cut had removed
   const cutSet = new Set(rootCut.filter((f) => !namedInDocs(f)));
+  // WHAT KEPT CODE LOADS FROM eval/ AND identity/ (found in CI on the second run: native/organs/cast-identity.test.mjs imports eval/cast/*.mjs and reads eval/cast/r1-base-hashes.json;
+  // the first cut removed them, the whole test file stopped loading and 21 tests vanished). Every kept source file is scanned for a path into those folders (an import, a
+  // readFileSync argument, a joined path): a file named is kept, a directory named is kept whole, and the imports of a kept eval/identity module are followed.
+  const sources = [...tracked].filter((f) => !/^(eval|identity)\//.test(f) && /\.(m?js|cjs|json|sh|ya?ml)$/.test(f) && !cutSet.has(f));   // regex-ok: paths
+  const isTracked = (f) => tracked.has(f), dirFiles = (d) => [...tracked].filter((f) => f.startsWith(d.endsWith("/") ? d : `${d}/`));
+  const keepPath = (frag) => { const f = frag.replace(/^\.\//, "").replace(/[.,;:)]+$/, ""); if (isTracked(f)) { keep.add(f); return f; } const d = f.replace(/\/+$/, ""); const fs_ = dirFiles(d); if (fs_.length && /^(eval|identity)\/[^/]+/.test(d)) { for (const x of fs_) keep.add(x); } return null; };   // regex-ok: paths
+  // comments name paths all the time ("see identity/novels/..."): only code counts. A line comment, a block comment, and a trailing ` // ...` after whitespace are dropped; strings stay.
+  const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, " ").split("\n").map((l) => (/^\s*\/\//.test(l) ? "" : l.replace(/\s\/\/\s.*$/, ""))).join("\n");   // regex-ok: comment syntax in source code, not language
+  const scan = (text0, from) => { const text = /\.m?js$|\.cjs$/.test(from) ? code(text0) : text0; for (const m of text.matchAll(/(?:\.\.\/)*((?:eval|identity)\/[A-Za-z0-9_.\/-]+)/g)) keepPath(m[1]); const dir = from.includes("/") ? from.slice(0, from.lastIndexOf("/")) : ""; for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) { const parts = `${dir}/${m[1]}`.split("/"), out = []; for (const x of parts) { if (x === "..") out.pop(); else if (x && x !== ".") out.push(x); } const r = out.join("/"); if (/^(eval|identity)\//.test(r)) for (const c of [r, `${r}.mjs`, `${r}.js`, `${r}/index.mjs`, `${r}/index.js`]) if (isTracked(c)) { keep.add(c); break; } } };   // regex-ok: paths and import specifiers
+  for (const f of sources) { let t; try { t = fs.readFileSync(f, "utf8"); } catch { continue; } if (t.length > 3e6) continue; scan(t, f); }
+  // A KEPT eval/identity MODULE THAT READS THE FILE SYSTEM KEEPS ITS FOLDER (found on the third run: eval/cast/r1-hashes.mjs scans eval/cast/fixtures by a path it builds itself, which no text scan of paths can see).
+  // Conservative on purpose: a kept module's own folder is small next to the cost of a test that stops loading, and the before/after comparison below proves the rest.
+  for (let grew = true; grew;) { grew = false; for (const f of [...keep]) { if (!/\.m?js$/.test(f) || !/^(eval|identity)\//.test(f)) continue; const before = keep.size; let t; try { t = fs.readFileSync(f, "utf8"); } catch { continue; } const c = code(t); scan(t, f); if (/\b(readdirSync|readFileSync|existsSync|statSync|readdir|readFile)\b/.test(c)) for (const x of dirFiles(f.slice(0, f.lastIndexOf("/")))) keep.add(x); if (keep.size > before) grew = true; } }   // regex-ok: identifiers in source code
+  for (const f of tracked) if (/^(eval|identity)\//.test(f) && !keep.has(f)) remove.add(f);   // regex-ok: a path prefix
   for (const f of [...cutSet]) { if (f.endsWith(".test.mjs")) { const subject = f.replace(/\.test\.mjs$/, ".mjs"); if (root.has(subject) && !cutSet.has(subject)) continue; } remove.add(f); }   // a test of a module that stays, stays
   return { tracked: tracked.size, keep, remove: [...remove].sort() };
 }
 
 const failing = (log) => lines(log).filter((l) => /^not ok \d+ - /.test(l) && !l.includes("# TODO")).map((l) => l.replace(/^not ok \d+ - /, "").slice(0, 90)).sort();   // regex-ok: TAP lines, not language
-const SUITES = ["test", "test:organs", "test:heimdall", "test:code"];   // the npm scripts the native-kernel workflow runs, in its order
-const wiringOk = () => spawnSync("node", ["scripts/check-wiring.mjs"], { encoding: "utf8" }).status === 0;   // CI's first step: no NEW script or doc may name a missing file
-const runSuite = (name, label) => { console.error(`slim-main: npm run ${name} (${label}) ...`); const r = spawnSync("npm", ["run", name, "--if-present"], { encoding: "utf8", maxBuffer: 1 << 29, timeout: 1500000 }); const out = (r.stdout ?? "") + (r.stderr ?? ""); const m = out.match(/^# tests (\d+)[\s\S]*?^# pass (\d+)[\s\S]*?^# fail (\d+)/m); return { suite: name, tests: m ? +m[1] : null, fail: m ? +m[3] : null, status: r.status, failing: failing(out) }; };   // regex-ok: TAP summary
-const runAll = (label) => ({ wiring: wiringOk(), suites: SUITES.map((n) => runSuite(n, label)) });
+// the native-kernel workflow's steps, in its order (.github/workflows/native-kernel.yml). CI stops at the first red step and SKIPS the rest; here every step runs, so a regression behind a red step shows.
+const STEPS = [
+  { name: "check-wiring", cwd: ".", cmd: ["node", "scripts/check-wiring.mjs"] },
+  { name: "guards", cwd: ".", cmd: ["node", "--test", "native/tests/reading-baseline.test.mjs", "native/tests/canonical-docs.test.mjs"] },
+  { name: "native test", cwd: "native", cmd: ["npm", "test"] },
+  { name: "organ gate", cwd: "native", cmd: ["npm", "run", "test:organs"] },
+  { name: "heimdall gate", cwd: "native", cmd: ["npm", "run", "test:heimdall"] },
+  { name: "root gate", cwd: ".", cmd: ["npm", "test"] },
+  { name: "code gate", cwd: ".", cmd: ["npm", "run", "test:code"] },
+];
+const runStep = (st, label) => {
+  console.error(`slim-main: ${st.name} (${label}) ...`);
+  const r = spawnSync(st.cmd[0], st.cmd.slice(1), { cwd: st.cwd, encoding: "utf8", maxBuffer: 1 << 29, timeout: 1500000 });
+  const out = (r.stdout ?? "") + (r.stderr ?? ""); const m = out.match(/^# tests (\d+)[\s\S]*?^# pass (\d+)[\s\S]*?^# fail (\d+)/m);   // regex-ok: TAP summary
+  return { step: st.name, tests: m ? +m[1] : null, fail: m ? +m[3] : null, status: r.status, failing: failing(out) };
+};
+const runAll = (label) => ({ steps: STEPS.map((st) => runStep(st, label)) });
 const pruneScripts = (removed) => {   // a package.json script that names a removed file would fail CI's wiring check: drop it, and say which
   const raw = fs.readFileSync("package.json", "utf8"), pkg = JSON.parse(raw), dropped = [];
   for (const [k, v] of Object.entries(pkg.scripts ?? {})) if ([...removed].some((f) => String(v).includes(f))) { dropped.push(k); delete pkg.scripts[k]; }
@@ -97,15 +124,14 @@ if (!SKIP_ARCHIVE) {
   console.error("slim-main: archive verified.");
 }
 const base = runAll("baseline, before the cut");
-if (base.suites[0].tests === null) die("could not read the baseline test summary");
-if (!base.wiring) console.error("slim-main: note: check-wiring already fails on the unslimmed tree; it will be compared, not required");
+if (base.steps.every((x) => x.tests === null)) die("could not read any baseline test summary");
 git("checkout", "-b", BRANCH);
 for (let i = 0; i < p.remove.length; i += 500) git("rm", "-q", "--", ...p.remove.slice(i, i + 500));
 const droppedScripts = pruneScripts(p.remove); if (droppedScripts.length) { git("add", "package.json"); console.error(`slim-main: dropped package.json scripts that named removed files: ${droppedScripts.join(", ")}`); }
 const after = runAll("after the cut");
-const same = (!base.wiring || after.wiring) && base.suites.every((b, i) => { const a = after.suites[i]; return a.tests === b.tests && JSON.stringify(a.failing) === JSON.stringify(b.failing) && a.status === b.status; });
+const same = base.steps.every((b, i) => { const a = after.steps[i]; return a.tests === b.tests && JSON.stringify(a.failing) === JSON.stringify(b.failing) && a.status === b.status; });
 console.log(JSON.stringify({ before: base, after, droppedScripts, identical: same }, null, 1));
 if (!same) { console.error(`slim-main: the failing set or the test count CHANGED. Nothing committed; the cut is staged on ${BRANCH}. Restore with: git reset --hard && git checkout main`); process.exit(2); }
-git("commit", "-q", "-m", `slim main: remove ${p.remove.length} non-essential files (${p.tracked} -> ${p.tracked - p.remove.length} tracked)\n\nThe full tree at ${before} is in ${SKIP_ARCHIVE ? "git history only" : `${ARCHIVE} (main = ${before}) and in git history`}.\nnpm test, test:organs, test:heimdall, test:code and check-wiring: the same counts and the same failing set before and after.`);
+git("commit", "-q", "-m", `slim main: remove ${p.remove.length} non-essential files (${p.tracked} -> ${p.tracked - p.remove.length} tracked)\n\nThe full tree at ${before} is in ${SKIP_ARCHIVE ? "git history only" : `${ARCHIVE} (main = ${before}) and in git history`}.\nevery native-kernel workflow step (check-wiring, guards, native test, organ gate, heimdall gate, root gate, code gate): the same test count, the same failing set and the same exit status before and after.`);
 console.error(`slim-main: committed on ${BRANCH}.`);
 if (PUSH) { git("push", "-u", "origin", BRANCH); console.error(`slim-main: pushed ${BRANCH}. Open a PR; do not merge without the owner.`); } else console.error(`slim-main: not pushed. To push: git push -u origin ${BRANCH}`);

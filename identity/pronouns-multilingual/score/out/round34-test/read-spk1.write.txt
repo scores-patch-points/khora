@@ -1,0 +1,2 @@
+arm read: 8.4 chars/ms over 143216 chars
+GUMUD test eng arm read: docs 30, system mentions 2106, dropped (crossing, off-sentence) 32 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-test-spk1

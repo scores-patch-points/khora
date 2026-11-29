@@ -1,0 +1,12 @@
+== round 35's fold
+{"log":"trail","format":"phb","documents":30,"chars":143216,"rows":28249,"packBytes":128572,"encodeMs":5287,"compact":true,"fold":{"texts":30,"written":30,"reused":0,"gaps":[],"touched":9634947,"total":12045380},"foldMs":761,"logBytes":237654}
+  seconds: 6.377614512
+== round 36's fold (declared blocks kept with the marks; speakers by turn; episodes written)
+{"log":"trail","format":"phb","documents":30,"chars":143216,"rows":28249,"packBytes":128572,"encodeMs":5363,"compact":true,"fold":{"texts":30,"written":30,"reused":0,"gaps":[],"touched":11370290,"total":14319702},"foldMs":1953,"logBytes":278583}
+  seconds: 7.639321042
+== round 36's fold again over the unchanged log (must write nothing)
+{"log":"trail","format":"phb","documents":0,"chars":0,"rows":0,"packBytes":0,"compact":true,"fold":{"texts":30,"written":0,"reused":30,"gaps":[],"touched":6651508,"total":16714980},"foldMs":1861,"logBytes":278583}
+  seconds: 2.155222265
+== log bytes
+237654	log35/khora.phb
+278583	log36/khora.phb

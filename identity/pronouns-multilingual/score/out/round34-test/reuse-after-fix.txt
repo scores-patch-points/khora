@@ -1,0 +1,2 @@
+{"log":"trail","documents":0,"chars":0,"fold":{"texts":30,"written":0,"reused":30,"gaps":[],"touched":517860480,"total":517860480},"foldMs":2717}
+log bytes before 4315504 after 4315504

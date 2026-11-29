@@ -1,0 +1,2 @@
+arm fold: 72.0 chars/ms over 136770 chars; marks 27499 rows in 142939 bytes (5.20 a row, 104.5% of the text); beings 715, names held open as ambiguous 11; he/she pronouns 269: committed 13, held 226, new 30
+GUMUD dev eng arm fold: docs 30, system mentions 1213, dropped (crossing, off-sentence) 15 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-dev-fold
