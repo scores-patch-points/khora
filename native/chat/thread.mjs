@@ -15,6 +15,7 @@
 // re-folds the whole thread, which is milliseconds at conversation size.
 import { createHash } from "node:crypto";
 import { makeEngine } from "./engine.mjs";
+import { makeLangThread } from "./thread-lang.mjs";
 import { rowsOfFor } from "../reading.js";
 import * as READING from "../reading.js";   // readerFor (the language gate and the recaser: Parsing fixes) is optional here: a namespace import does not fail where it is not there yet
 import { splitSentences } from "../adapters/text/spans.js";
@@ -285,6 +286,7 @@ export async function makeThread({ hl, know = null, now = () => new Date(), janu
     return { g, heard, step: { step: "verb_stand_in", ran: true, asked: qv, near, verdict: g.verdict, ...(g.chosen ? { read_as: g.chosen.verb, similarity: g.chosen.similarity, agreed: g.agreeing, ...(g.alsoSays?.length ? { also: g.alsoSays } : {}) } : {}), ...(g.verdict === "other" ? { answers: g.answers.map((x) => ({ verb: x.verb, answer: x.answer })) } : {}) } };
   }
   let msgN = 0;
+  const langThreads = new Map();        // stem -> makeLangThread(...): one fold per other language the gate placed
   let pending = null;                   // { gap, args, question }: the last question no door has filled yet
   let chain = Promise.resolve();        // one message at a time: a slow lookup must not let the next message overtake it (found 2026-11-23)
   const serial = (fn) => (...args) => { const run = chain.then(() => fn(...args)); chain = run.catch(() => {}); return run; };
@@ -723,6 +725,16 @@ export async function makeThread({ hl, know = null, now = () => new Date(), janu
         const letters = (w) => [...w].filter((ch) => ch.toLowerCase() !== ch.toUpperCase()).length, hasDigit = (w) => [...w].some((ch) => ch >= "0" && ch <= "9"), stops = new Set([".", "!", "?"]);   // a character with two cases is a letter of a cased script (a foreign script was refused above)
         for (let i = 0; i < toks.length; i++) { const w = String(toks[i].form); if (toks[i].upos === "PUNCT" || letters(w) < 2 || hasDigit(w)) continue; const opening = i === 0 || stops.has(String(toks[i - 1].form)); const capital = w[0] !== w[0].toLowerCase(); if (capital && !opening) continue; if (!wordKnown({ form: w })) n++; }
         return n; })() : 0;
+      // ANOTHER LANGUAGE WITH A UD PARSER IS ANSWERED IN ITS OWN FOLD (2026-11-29, thread-lang.mjs): the thread keeps one fold per language, built from the same pieces, and a message the gate places in such a language is read into
+      // it (a statement) or answered from it (a question: a message that ends in a question mark). Its answers are copied spans of what was said in that language. A language with no parser stays the typed gap below.
+      if (placedElsewhere) {
+        const lt = await (langThreads.get(g.language) ?? langThreads.set(g.language, makeLangThread({ lang: g.language, hl })).get(g.language));
+        if (!lt.gap) {
+          const step = { step: "language", language: g.language, evidence: g.evidence ?? null, gap: null, detail: `answered in its own ${g.language} fold (${lt.state().parseBy ?? "UD parser"}); ${lt.state().gaps.join("; ")}` };
+          if (t.endsWith("?") || t.endsWith("？") || t.endsWith("؟")) { const r = await lt.ask(t); return { ...r, question: t, tools: [], trace: [step], acts: { working: r.type, open: false, alternatives: [] } }; }
+          const r = await lt.say(t); return { question: t, type: "read", handled: true, language: g.language, text: r?.sentences ? "Noted." : "Noted, though I found nothing in it to hold.", facts: [], referents: [], sentences: r?.sentences ?? 0, tools: [], trace: [step], acts: { working: "read", open: false, alternatives: [] } };
+        }
+      }
       const mostlyUnknown = unknownWords >= 3 && unknownWords * 2 > (g?.gap?.readable ?? 0);
       if (placedElsewhere || noCodec || foreignScript || mostlyUnknown) {
         const lang = name(g.language ?? g.gap?.language);
