@@ -211,7 +211,7 @@
   }
  },
  "files": {
-  "native/reading.js": "8ce025bab8232316d59184cde5149518de54c0d0ce97f9eeac306471dd82c00d",
+  "native/reading.js": "9aab1d63d3b7e48dda304fc0000a89576de12d10174b70e2509f311316e37c51",
   "native/the-fold/pharos-gate.mjs": "8ba05c5a119684caa4cdef0827797687347423bcf399f632f85b786743c02488",
   "native/the-fold/fold-door.mjs": "128f6ffc31591a31ce65cd33ce27caee40ae32cf8dc860a5424ca8120b28d6ef",
   "native/the-fold/pharos-fold.mjs": "06f37bd9b7bd8fc6c6356d49994821fad6dc097e7a1bb3c8ee630fca546852d8",
@@ -258,7 +258,10 @@
   "native/adapters/text/gender-of-words.js": "4fab0721485bc9dd3d516712724a26a9946c88b3554e397f45b2010eb719e984",
   "native/adapters/text/name-gender/dictionary-en.json": "0ae55d2772543f1af91f107b187d73321a651b9e9d23ac65369b251141ecbe4c",
   "identity/givers/wikidata-given-names-en.json": "c522b09d9be8d8acb38ed7b5352cda2673c93446a51eb557e3fbe33bdd4f3aae",
-  "native/adapters/text/speakers.js": "c1dbe7ef2562deabea22e0a341ab3e13ec7126622953bf42c37ccaeb145e5aed"
+  "native/adapters/text/speakers.js": "c1dbe7ef2562deabea22e0a341ab3e13ec7126622953bf42c37ccaeb145e5aed",
+  "native/adapters/text/panini-roles.mjs": "93389991fb243c9181972f14e50caf25222d8f03020ce8fcb308122f74df4dee",
+  "native/priors-shipped/verbnet-classes-en.json": "9fa81bf04100058c6ef756f59574d6c5875a2f8f9aae462f510d8e554a7ecd12",
+  "native/priors-shipped/noun-class-en.json": "a356da32991fd1e745082d197629d103330baf45874363d51aedde0d25390c15"
  },
  "recorded": "2026-11-29"
 }
