@@ -1,4 +1,6 @@
 // panini-roles.test.mjs: the JS port equals the frozen Python labeller on 200 Treebank sentences; English only; missing priors are a refusal that says how to build them; the read stays additive.
+// One deliberate divergence from the Python original: the phrase-level relations (śeṣa, saha-yukta, ittham-bhūta, sambodhana) now carry level 3 instead of level null (the phrase level got its own number);
+// the fixture's `labels` are the Python output with that single field renumbered, everything else byte-identical.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
