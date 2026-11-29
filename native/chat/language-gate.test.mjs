@@ -6,7 +6,7 @@ let mk = null, why = null; try { const { makeThread } = await import("./thread.m
 const T = { skip: !mk ? `no reader here: ${why}` : HAVE ? false : "readerFor is not in this checkout (Parsing fixes' commit is not on this branch)" };
 test("a message in a script no prior holds, or in a language no codec reads, is a typed gap and nothing is read into the thread", T, async () => {
   const th = await mk(); const r = await th.turn("Привет, как дела?");
-  assert.equal(r.type, "unread"); assert.equal(r.handled, false); assert.ok(["no_language", "no_codec"].includes(r.gap)); assert.match(r.text, /I haven't read it\.$/);
+  assert.equal(r.type, "unread"); assert.equal(r.handled, false); assert.ok(["no_language", "no_codec", "codec_not_vendored"].includes(r.gap)); assert.match(r.text, /I haven't read it\./);   // not anchored to the end: a catalogued-but-not-built codec adds the command that builds it
   assert.equal(r.trace[0].step, "language"); assert.equal(th.state().sentences, 0, "nothing went into the thread");
 });
 test("a message the gate cannot place by its words is read as the thread's declared English, and the trace says it was undecided; English is read as before", T, async () => {
@@ -21,4 +21,14 @@ test("English with novel names is read; a lower-case message that is mostly word
   if (noIdentifier) assert.notEqual(hindi.type, "unread", "no identifier here: the message is read as the thread's English, and state() says so");
   else { assert.equal(hindi.type, "unread"); assert.equal(hindi.gap, "no_language"); assert.match(hindi.text, /most of the words aren't English I know/); assert.equal(th.state().sentences, 1, "only the English sentence is in the thread"); }
   for (const m of ["Hmm", "Hahaha", "Who smiled?"]) assert.notEqual((await th.turn(m)).type, "unread", m);
+});
+
+test("a codec that is catalogued but not built on this machine is not 'no codec': the gap names the licence and the command that builds it (Russian)", T, async () => {
+  const th = await mk(); const r = await th.turn("Привет, как дела?");
+  assert.equal(r.gap, "codec_not_vendored"); assert.match(r.text, /catalogued .*CC BY-NC-SA/); assert.match(r.text, /vendor-ud-codec\.mjs rus/); assert.equal(th.state().sentences, 0);
+  assert.equal((await th.turn("Ο Γιάννης έδωσε ένα βιβλίο στη Μαρία.")).gap, "no_codec", "control: Greek has no catalogue row at all, and that stays no_codec");
+});
+test("a stem the gate places whose codec is filed under another code is read, not refused (Persian fas -> pes, Chinese cmn-hans -> cmn)", T, async () => {
+  const th = await mk();
+  assert.equal((await th.turn("我昨天买了一本书。")).type, "read"); assert.equal((await th.turn("علی کتابی را به مریم داد.")).type, "read");
 });

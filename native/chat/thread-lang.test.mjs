@@ -33,11 +33,11 @@ test("what is not answered is a typed gap, never a guess: a yes/no question, a q
   await assert.rejects(() => makeLangThread({ lang: "eng" }), /English has the full thread/);
 });
 
-test("the thread hands a message the gate places in French to its French fold; English is answered as before; Russian and Greek stay a typed gap", T, async () => {
+test("the thread hands a message the gate places in French to its French fold; English is answered as before; Russian (catalogued, not built here) and Greek (no codec) stay a typed gap, each with its own reason", T, async () => {
   const th = await mk();
   assert.equal((await th.turn("Mina gave Jonathan a book.")).type, "read");
   assert.equal((await th.turn("Marie a donné un livre à Pierre.")).type, "read");
   const fr = await th.turn("Qui a donné un livre à Pierre ?"); assert.equal(fr.type, "answer"); assert.equal(fr.text, "Marie"); assert.equal(fr.trace[0].language, "fra");
   assert.match((await th.turn("Who gave Jonathan a book?")).text, /Mina/, "English is answered from the English fold, untouched by the French one");
-  assert.equal((await th.turn("Привет, как дела?")).gap, "no_codec");
+  assert.equal((await th.turn("Привет, как дела?")).gap, "codec_not_vendored");
 });
