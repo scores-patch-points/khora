@@ -159,7 +159,7 @@ export async function readerFor(text, { thread = null, known = null } = {}) {
 
 /** THE MASTER PIPELINE under Node: read-core.mjs::readDocument asking the hyperlexicon through its door (lexicon: "hyperlexicon", the
  *  default), or a caller's own lexicon organ, or false to read without one. `rows: true` adds the universal parse (entry.parse). */
-export async function readDocument(text, { language = null, lexicon = "hyperlexicon", rows = false, paniniRoles = false, ...opts } = {}) {
+export async function readDocument(text, { language = null, lexicon = "hyperlexicon", rows = false, paniniRoles = true, ...opts } = {}) {
   assertPharos(); // khora works only through pharos: its rules are held there (pharos-gate.mjs)
   const stem = (language ? stemOf(language) : null) ?? languageContextFor(String(text ?? ""), {}).language ?? "eng";
   const lex = isDefault(lexicon) ? lexiconFor(stem) : lexicon || null;

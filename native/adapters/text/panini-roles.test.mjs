@@ -53,3 +53,15 @@ test("additive: rows keep every field, only paniniRoles is added", () => {
   const s = fx[0], out = withPaniniRoles(s.rows, { stem: "eng" }).rows;
   out.forEach((o, i) => { const { paniniRoles, ...rest } = o; assert.deepEqual(rest, s.rows[i]); });
 });
+
+import { paniniDocRoles } from "./panini-doc.mjs";
+test("a document's rows (sentences told apart by s) are labelled sentence by sentence; another language is a typed gap", () => {
+  const rows = fx.slice(0, 3).flatMap((s, k) => s.rows.map((r) => ({ ...r, s: k })));
+  const d = paniniDocRoles(rows, { stem: "eng", wiktionary: false });
+  assert.equal(d.gap, null);
+  assert.equal(d.rows.length, rows.length);
+  assert.ok(d.summary.labelled > 0);
+  const want = fx.slice(0, 3).flatMap((s) => Object.keys(s.labels).length);
+  assert.equal(d.rows.filter((r) => r.paniniRoles).length, fx.slice(0, 3).reduce((n, s) => n + Object.keys(s.labels).length, 0));
+  assert.equal(paniniDocRoles(rows, { stem: "fra" }).gap.gap, "no_panini_table");
+});

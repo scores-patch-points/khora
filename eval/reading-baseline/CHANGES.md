@@ -238,3 +238,6 @@ files changed since the last record: native/reading.js, native/adapters/text/pan
 
 ## 2026-11-29: verbnet-classes-en.json licence note: redistribution confirmed by the owner 2026-11-29 (metadata only; no label changes)
 files changed since the last record: native/priors-shipped/verbnet-classes-en.json
+
+## 2026-11-29: WIRED IN (owner 2026-11-29, 'wire it in'; both): readDocument({ rows }) adds paniniRoles by default for English (paniniRoles:false turns it off; another language is a typed gap no_panini_table), and the fold door (fold-door.mjs) packs paniniRoles into the text-marks rows and reports a summary on fold.paniniRoles (KHORA_NO_PANINI_ROLES=1 turns it off). New: panini-doc.mjs. Wiktionary fallback on by default. The canonical read's cast, bindings, edges and karaka fields are unchanged; the labels are an added row field.
+files changed since the last record: native/reading.js, native/the-fold/fold-door.mjs, native/adapters/text/panini-doc.mjs

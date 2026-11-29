@@ -12,6 +12,7 @@ import { setFoldWriter } from "./pharos-gate.mjs";
 import { sha16, grammarForSync, readingRows, cutsOf, REFERENTS_KIND } from "./pharos-reading.mjs";
 import { packRows, PACK_SCHEMA } from "./reading-pack.mjs";
 import { blocksOfText } from "./fold-episodes.mjs";
+import { paniniDocRoles } from "../adapters/text/panini-doc.mjs";
 import { foldReferents, packReferents, CANONICAL_FOLD, MARKS_KIND, REFERENTS_PACK } from "./pharos-fold.mjs";
 
 const DECLARED = new Set();
@@ -20,9 +21,10 @@ export function foldRead(w, text, { P = null, pharosDir = undefined, door = null
   if (!w || w.skipped || w.error) return set({ gap: "skipped", why: "the read was skipped or refused; nothing to fold" });
   const stem = w.competency?.stem ?? w.language?.stem ?? null; if (!stem) return set({ gap: "no_language", why: "the read settled on no language stem" });
   const g = grammarForSync(stem, CANONICAL_FOLD.codec); if (g.gap) return set({ gap: g.gap, why: g.why });
-  const rows = readingRows(g, text), cuts = cutsOf(g, text), sha = sha16(text), blocks = blocksOfText(text);
+  // THE PĀṆINI ROLES (2026-11-29, the owner: "wire it in"): English rows leave the door carrying `paniniRoles` (panini-doc.mjs, WordNet + the Wiktionary fallback); another language is a typed gap on `out.paniniRoles`, never English by default. KHORA_NO_PANINI_ROLES=1 turns it off.
+  const plain = readingRows(g, text), pd = process.env.KHORA_NO_PANINI_ROLES === "1" ? { rows: plain, gap: { gap: "switched_off" }, summary: null } : paniniDocRoles(plain, { stem, rowsOf: (t) => readingRows(g, t) }), rows = pd.rows, cuts = cutsOf(g, text), sha = sha16(text), blocks = blocksOfText(text);
   const body = foldReferents({ text, rows, cuts, language: stem, kinds: CANONICAL_FOLD.kinds, scope: sha, blocks }).body;
-  const out = { sha, rows: rows.length, referents: body.referents.length, mentions: body.referents.reduce((n, r) => n + r.spans.length, 0) + body.guess.length + (body.neuter?.length ?? 0), body, round: CANONICAL_FOLD.round, parser: g.prior };
+  const out = { sha, rows: rows.length, referents: body.referents.length, mentions: body.referents.reduce((n, r) => n + r.spans.length, 0) + body.guess.length + (body.neuter?.length ?? 0), body, round: CANONICAL_FOLD.round, parser: g.prior, paniniRoles: pd.summary ?? pd.gap };
   if (!P || typeof P.putBlob !== "function" || typeof P.weaveMany !== "function") return set({ ...out, notWritten: "this pharos has no blobs or no bulk write" });
   const h = P.open("khora", { dir: pharosDir, writer: "khora" });
   for (const [kind, why] of [[MARKS_KIND, "the codec's rows for a text, packed with their addresses and without the text"], [REFERENTS_KIND, "who is mentioned where in a text: referents with their mentions, each id scoped to the text"]]) {

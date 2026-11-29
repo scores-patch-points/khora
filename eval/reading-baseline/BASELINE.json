@@ -211,9 +211,9 @@
   }
  },
  "files": {
-  "native/reading.js": "06842db4d090413314ac875d0511e9bfefeeb9bd569fb3a87950c9ed6f790a00",
+  "native/reading.js": "8200a5ca9af95417ca64126c514b3835c11682c94755cd982a9c8b49a001846f",
   "native/the-fold/pharos-gate.mjs": "8ba05c5a119684caa4cdef0827797687347423bcf399f632f85b786743c02488",
-  "native/the-fold/fold-door.mjs": "128f6ffc31591a31ce65cd33ce27caee40ae32cf8dc860a5424ca8120b28d6ef",
+  "native/the-fold/fold-door.mjs": "630b45c5b966d315b2ae1079ba5d6b6f6d6cf8c47c308af2eeaa246460c6c23d",
   "native/the-fold/pharos-fold.mjs": "06f37bd9b7bd8fc6c6356d49994821fad6dc097e7a1bb3c8ee630fca546852d8",
   "native/the-fold/fold-coref.mjs": "686c79aafc4bba83050a4a72d83981281d9202c6b96a4b68181d8f4059b2f17b",
   "native/the-fold/fold-names.mjs": "c287770c55762c697f95a6e1438e9c768d55afa6aad04823874967734ebbde81",
@@ -260,6 +260,7 @@
   "identity/givers/wikidata-given-names-en.json": "c522b09d9be8d8acb38ed7b5352cda2673c93446a51eb557e3fbe33bdd4f3aae",
   "native/adapters/text/speakers.js": "c1dbe7ef2562deabea22e0a341ab3e13ec7126622953bf42c37ccaeb145e5aed",
   "native/adapters/text/panini-roles.mjs": "721fcaa09345be79d0d2e39633270ba3e08e5f69d4891be3dee4b98e7675cb1d",
+  "native/adapters/text/panini-doc.mjs": "97ad3740c5ad1e99b0a3500da4880f01936feadf378d0cdf86dccf4076b9ff09",
   "native/adapters/text/panini-wikt.mjs": "73461a49a826c458cbb71cc4a1aadcdcbab56fdbcdb1d8e6fc7f62099d6657c3",
   "native/priors-shipped/verbnet-classes-en.json": "7a283a82c879e47d65700d55637a6e1fa587699ba461d5e9956fc4553c8f3f96",
   "native/priors-shipped/noun-class-en.json": "a356da32991fd1e745082d197629d103330baf45874363d51aedde0d25390c15"
