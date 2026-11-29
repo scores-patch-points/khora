@@ -1,8 +1,0 @@
-GUMUD-test-read: whole-file CoNLL 24.37  mean of documents 22.50  unscored 0
-GUMUD-test-read-names: whole-file CoNLL 18.7  mean of documents 17.37  unscored 0
-GUMUD-test-trail-names: whole-file CoNLL 15.97  mean of documents 15.00  unscored 0
-GUMUD-test-trail-guess: whole-file CoNLL 21.73  mean of documents 20.21  unscored 0
-GUMUD-test-trail-commit: whole-file CoNLL 16.39  mean of documents 15.35  unscored 0
-GUMUD-test-trail-names - GUMUD-test-read-names: mean -2.37  95% [-4.95, -0.00]  higher 12 lower 17 equal 1 of 30
-GUMUD-test-trail-guess - GUMUD-test-read: mean -2.28  95% [-4.84, +0.08]  higher 12 lower 17 equal 1 of 30
-GUMUD-test-trail-commit - GUMUD-test-read: mean -7.15  95% [-10.98, -3.63]  higher 8 lower 21 equal 1 of 30

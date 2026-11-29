@@ -1,7 +1,0 @@
-GUMUD-freshb-readspk: whole-file CoNLL 26.11  mean of documents 24.30  unscored 0
-GUMUD-freshb-trail-full-r34: whole-file CoNLL 47.4  mean of documents 46.75  unscored 0
-GUMUD-freshb-trail-full-r35: whole-file CoNLL 53.36  mean of documents 52.78  unscored 0
-GUMUD-freshb-trail-full-null-r35: whole-file CoNLL 34.91  mean of documents 34.55  unscored 0
-GUMUD-freshb-trail-full-r35 - GUMUD-freshb-trail-full-r34: mean +6.03  95% [+4.91, +7.17]  higher 39 lower 1 equal 0 of 40
-GUMUD-freshb-trail-full-r35 - GUMUD-freshb-readspk: mean +28.48  95% [+24.06, +32.92]  higher 39 lower 1 equal 0 of 40
-GUMUD-freshb-trail-full-r35 - GUMUD-freshb-trail-full-null-r35: mean +18.23  95% [+16.03, +20.38]  higher 40 lower 0 equal 0 of 40

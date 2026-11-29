@@ -1,8 +1,0 @@
-== khora: packed marks and the fold, into a binary log
-{"log":"trail","format":"phb","documents":40,"chars":190598,"rows":37512,"packBytes":192791,"encodeMs":4637,"fold":{"texts":40,"written":40,"reused":0,"gaps":[],"touched":38825403,"total":43383162},"foldMs":2147,"logBytes":836542}
-  seconds: 7.163472165
-== the fold again over the unchanged log (must write nothing)
-{"log":"trail","format":"phb","documents":0,"chars":0,"rows":0,"packBytes":0,"fold":{"texts":40,"written":0,"reused":40,"gaps":[],"touched":41264440,"total":66923360},"foldMs":2658,"logBytes":836542}
-  seconds: 3.028926858
-== log bytes
-836542	khora.phb

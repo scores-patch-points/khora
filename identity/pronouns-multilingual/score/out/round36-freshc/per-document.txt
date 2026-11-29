@@ -1,3 +1,0 @@
-GUMUD-freshc-trail-full-r35: whole-file CoNLL 50.06  mean of documents 49.68  unscored 0
-GUMUD-freshc-trail-full-r36: whole-file CoNLL 50.28  mean of documents 49.86  unscored 0
-GUMUD-freshc-trail-full-r36 - GUMUD-freshc-trail-full-r35: mean +0.18  95% [-0.16, +0.54]  higher 7 lower 8 equal 25 of 40

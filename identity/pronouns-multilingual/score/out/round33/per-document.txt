@@ -1,6 +1,0 @@
-GUMUD-dev-read: whole-file CoNLL 19.98  mean of documents 19.13  unscored 0
-GUMUD-dev-read-names: whole-file CoNLL 14.8  mean of documents 14.41  unscored 0
-GUMUD-dev-fold-names: whole-file CoNLL 13.43  mean of documents 13.23  unscored 0
-GUMUD-dev-fold: whole-file CoNLL 13.56  mean of documents 13.37  unscored 0
-GUMUD-dev-fold-names - GUMUD-dev-read-names: mean -1.18  95% [-2.32, -0.07]  higher 11 lower 16 equal 3 of 30
-GUMUD-dev-fold - GUMUD-dev-read: mean -5.76  95% [-8.28, -3.60]  higher 5 lower 25 equal 0 of 30

@@ -1,2 +1,0 @@
-arm fold-ref: 62.2 chars/ms over 190598 chars; marks 0 rows in 0 bytes (NaN a row, 0.0% of the text); beings 0, names held open as ambiguous 0
-GUMUD fresh eng arm fold-ref: docs 40, system mentions 6868, dropped (crossing, off-sentence) 42 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-fresh-fold-ref-all
