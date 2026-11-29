@@ -94,6 +94,7 @@ export function foldClaimCore(s) {
 // admission gate (invented referents + meta) is re-run at the fold — the last
 // mechanical door.
 import { nameRuns, inventedNameRuns, isMetaSentence } from "./referent-verify.js";
+import { sha256hex } from "../adapters/text/sha256hex.js";
 // R (2026-09-26): an optional referents.js buildReferents(ground) resolver,
 // duck-typed to {resolveText, represent}. Additive only — the existing
 // name-run signature is never removed, only unioned with what the resolver
@@ -167,7 +168,11 @@ export function wideToAtoms(wideParts = [], { ground = "", claimCoreOf = null, r
 // distinct claim is assigned to the beat whose referent/word signature it best
 // matches; duplicates collapse; beats with nothing named `gap`.
 export function foldWideToShape(atoms = [], { beats = null, ground = "" } = {}) {
-  const shape = beats && beats.length ? beats : DEFAULT_ESSAY_BEATS;
+  // No pre-built essay shape: when the caller names no beats, derive the shape
+  // from the ground itself (beatsFromGround) — the material sets possibility,
+  // the ask sets probability. A ground with no seam and no sentences yields no
+  // beats (a typed gap), never a baked five-beat arc.
+  const shape = beats && beats.length ? beats : beatsFromGround(ground, { want: 5 }).beats;
   // 0. RE-ADMISSION — THE FOLD IS THE LAST MECHANICAL DOOR (2026-09-21, the
   //    "get the essay done" pass). The section snip admitted sentences against
   //    the section's OWN moment of ground (smaller, earlier — a web page not
@@ -395,7 +400,16 @@ export function beatsFromGround(ground, { want = 5, referents = null } = {}) {
     const charge = (own.length ? own : [...counts.entries()].sort((a, b) => (df.get(a[0]) - df.get(b[0])) || b[1] - a[1] || (first.get(a[0]) ?? 0) - (first.get(b[0]) ?? 0))).slice(0, 24).map(([w]) => w);
     return { title: charge.slice(0, 3).join(", ") || `part ${i + 1}`, charge: charge.join(" "), referents: seamReferents[i] };
   });
-  return { beats, from, basis: `${beats.length} beat(s) from ${from}; each charged with the words that occur in its seam and nowhere else` };
+   const provenance = {
+     source: "beatsFromGround",
+     derivedFrom: from,            // "the material's own seams" | "the ask's count over an unseamed ground"
+     basis: `${beats.length} beat(s) from ${from}; each charged with the words that occur in its seam and nowhere else`,
+     groundHash: sha256hex(text).slice(0, 16),   // content address of the ground the shape was derived from
+     groundChars: text.length,
+     giver: "eoreader7:essay-fold:beatsFromGround",
+     at: new Date().toISOString(),
+   };
+   return { beats, from, basis: provenance.basis, provenance };
 }
 
 // ── WORDS-PER-PAGE BUDGET (2026-09-26) ──────────────────────────────────────
@@ -434,14 +448,7 @@ export function applyWordBudget(beats = [], targetWords = null) {
   };
 }
 
-// ── the default five-beat essay shape ───────────────────────────────────────
-// A generic essay arc — identity → origins → evidence → tension → return.
-// The caller should usually pass the VOID'S OWN cells as beats (the shape the
-// void def'd); this is the shape when the ask names no parts.
-export const DEFAULT_ESSAY_BEATS = [
-  { title: "The subject", charge: "identity what it is where it begins its role in the larger story of the region geography waterway course drains basin square miles headwaters length spans", referents: [] },
-  { title: "The beginnings", charge: "how it came to be named founded earliest history origins first people long before native tribes expedition", referents: [] },
-  { title: "The evidence", charge: "grew built served trade port commerce economy development central to steamboats cotton tobacco hub navigation barges industry hub", referents: [] },
-  { title: "The tension", charge: "power danger flood risk destruction forces beyond control cost and gain damage devastation levy reservoirs", referents: [] },
-  { title: "The return", charge: "today remains continues legacy future enduring memory of recreation parks riverfront identity", referents: [] },
-];
+// No default five-beat essay arc is shipped. A shape that is not derived from
+// the material (or declared by the void's own cells) is a pre-build, and the
+// fold refuses to invent one — beatsFromGround(ground) is the only source when
+// the caller names none. A ground with no seam yields no beats (a typed gap).
