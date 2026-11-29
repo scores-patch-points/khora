@@ -147,19 +147,13 @@ export function checkEssayShape(text, { parts = 3, themes = [], subject = "" } =
   const t = String(text ?? "");
   const failures = [];
   const lower = t.toLowerCase();
-  const words = t.replace(/\s+/g, " ").trim();
-  // Opening: does the piece state a thesis early (a claim about the subject)?
-  const first300 = words.slice(0, 300);
-  const hasThesis = /\b(this essay|we\b|dolphins are|the subject|here we|let'?s|in this (piece|essay))\b/.test(first300) || first300.length > 60;
-  if (!hasThesis) failures.push({ kind: "opening", detail: "the piece opens without stating its thesis" });
-  // Body: is the SUBJECT genuinely addressed across the piece? The themes are
-  // the void's questions; the essay ANSWERS them as grounded prose and never
-  // echoes the question's own scaffolding words ("what space is this essay").
-  // So the body check probes the SUBJECT's content nouns (what the piece must
-  // actually be about), not the question text — a section that names the
-  // bongo's genus, coat, and habitat IS the answer to "What KIND is X", even
-  // though it never says the word "kind" (measured: the old probe falsely
-  // failed 5 themes and Murch appended redundant sections forever).
+  // No pre-built essay shape is enforced here: the classical
+  // "thesis opening / thematic body / conclusion" form is itself a pre-build
+  // (a shape the writer is told to produce), and the fold refuses to impose
+  // it. The only mechanical check that remains is CONTENT, not form: does the
+  // piece actually address its subject. Grounding (⟦source@address⟧) and voice
+  // (no meta-voice) are checked elsewhere (essay-void.mjs BARS); shape, if
+  // any, is declared by the void's own cells or derived from the material.
   const probeText = String(subject || themes[0] || "").slice(0, 80);
   const stop = new Set(["what","which","where","when","why","how","does","is","are","the","a","an","and","of","to","in","on","at","for","that","this","from","with","its","it","one","be","so","or","your","our"]);
   const tokens = probeText.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3 && !stop.has(w));
@@ -167,10 +161,6 @@ export function checkEssayShape(text, { parts = 3, themes = [], subject = "" } =
     const hit = tokens.filter((w) => lower.includes(w)).length / tokens.length;
     if (hit < 0.5) failures.push({ kind: "body", detail: `the piece barely mentions ${subject || "its subject"} — the themes are not actually addressed` });
   }
-  // Conclusion: does the piece return to the thesis at the end?
-  const last300 = words.slice(-300);
-  const hasConclusion = /\b(in conclusion|to conclude|ultimately|finally|in the end|as we|let us|we have seen)\b/.test(last300) || last300.length > 40;
-  if (!hasConclusion) failures.push({ kind: "closing", detail: "the piece ends without returning to its thesis" });
   return { ok: failures.length === 0, failures };
 }
 
@@ -204,52 +194,11 @@ export function checkEssayShape(text, { parts = 3, themes = [], subject = "" } =
 //   Terrain of each cell: Void/Entity/Kind · Field/Link/Network ·
 //   Atmosphere/Lens/Paradigm. Stance: Clearing/Dissecting/Unraveling ·
 //   Tending/Binding/Tracing · Cultivating/Making/Composing.
-const VOID_CELLS = [
-  // ── Existence · what exists ──
-  // HOLON (the law: low sets possibility for high, high probability for low).
-  // LOW cells ask about the SUBJECT — X itself, its kinds, beings, relations,
-  // extent, story — and are the sections Wolfe writes. HIGH cells ask about
-  // the ESSAY — its frame, thesis, claims, parts, revisions, the account it
-  // instantiates — and are the shape Murch checks and Ranke grounds, never a
-  // reader-facing section.
-  { op: "NUL", grain: "Ground", terrain: "Void", holon: "low", ask: (s) => `What is ${s}, marked off from everything adjacent to it — what space is this essay, and what is it NOT?`, relevant: () => true }, // every essay marks its subject off
-  // BORN: relevant only when the material actually shows multiple beings/kinds
-  // (several referents) or the question asks about kinds.
-  { op: "NUL", grain: "Figure", terrain: "Entity", holon: "low", ask: (s) => `Does ${s} name ONE being that clears its ground, or several that must be kept apart?`, relevant: (q, r) => /(?:species|subspecies|kinds?|types?|varieties?)/i.test(q) || /\b(?:several|multiple|many|both|either)\b/i.test(q) || (r?.referents ?? 0) > 3 },
-  { op: "NUL", grain: "Pattern", terrain: "Kind", holon: "low", ask: (s) => `What KIND is ${s} — and do its kinds hold as kinds against the material, or are they unresolved?`, relevant: (q, r) => /(?:species|subspecies|kinds?|types?|varieties?|classes?|categories?|forms?)/i.test(q) || (r?.referents ?? 0) > 2 },
-  { op: "SIG", grain: "Ground", terrain: "Void", holon: "high", ask: (s) => `What is absent and must be found for the essay about ${s} to exist — what presence is currently missing?`, relevant: (q, r) => /(?:unknown|unclear|undocumented|scarcely|rarely|little known|not well)/i.test(q) || (r?.surprise ?? 0) === 0 },
-  { op: "SIG", grain: "Figure", terrain: "Entity", holon: "low", ask: (s) => `Which ${s} is this — the names and the referent, so one being is meant, not a byte string?`, relevant: () => true }, // every essay resolves its subject
-  // BORN: relevant when the material has multiple kinds/forms (subspecies, races).
-  { op: "SIG", grain: "Pattern", terrain: "Kind", holon: "low", ask: (s) => `How many distinct ${s} keep recurring as the same kind across the sources — each candidate signed as a proposal?`, relevant: (q, r) => /(?:subspecies|populations?|variants?|forms?|races?)/i.test(q) || (r?.referents ?? 0) > 3 },
-  { op: "INS", grain: "Ground", terrain: "Void", holon: "low", ask: (s) => `What baseline account of ${s} must be built before any judgment can land on it?`, relevant: (q, r) => /(?:baseline|overview|summary|history|began|started|origins?)/i.test(q) || (r?.referents ?? 0) > 0 },
-  { op: "INS", grain: "Figure", terrain: "Entity", holon: "high", ask: (s) => `What does the essay bring into being about ${s} — the portrait, the thesis — what is born here that did not exist before?`, relevant: (q) => /\b(?:essay|paper|portrait|account|thesis|history)\b/i.test(q) },
-  { op: "INS", grain: "Pattern", terrain: "Kind", holon: "high", ask: (s) => `What established kind of account does the essay on ${s} instantiate — a technical account, a biography, a narrative — whichever the material supports?`, relevant: () => true },
-  // ── Structure · how things hang together ──
-  { op: "SEG", grain: "Ground", terrain: "Field", holon: "low", ask: (s) => `What extent must the essay cover, and in what units — ${s}'s range, scale, span — so a hole is a visible uncovered stretch?`, relevant: () => true },
-  { op: "SEG", grain: "Figure", terrain: "Link", holon: "high", ask: (s) => `What does the essay cut apart, and is the cut derived off the material's own bytes, not a model's label?`, relevant: (q) => /(?:geograph|range|habitat|distribution|extent|how far|where|boundaries?)/i.test(q) },
-  { op: "SEG", grain: "Pattern", terrain: "Network", holon: "low", ask: (s) => `Where do the parts of ${s}'s story part at natural seams — what separates into distinct chapters at the material's own bridges?`, relevant: (q) => /(?:chapter|section|part|stages?|phases?|periods?)/i.test(q) },
-  // BORN: relevant when the material has relations (edges) to bind.
-  { op: "CON", grain: "Ground", terrain: "Field", holon: "low", ask: (s) => `What connective field do ${s}'s relations live in — the ambient of possible relations before any single one is confirmed?`, relevant: (q, r) => /\b(?:predat|prey|habitat|relat|depend|threat|interact)\b/i.test(q) || (r?.relations ?? 0) > 0 },
-  { op: "CON", grain: "Figure", terrain: "Link", holon: "low", ask: (s) => `What binds each named thing to ${s} — the material's own edges, each span-verified against the bytes?`, relevant: (q, r) => /\b(?:predat|prey|habitat|relat|depend|threat|interact|linked|associated|connected|between)\b/i.test(q) || (r?.relations ?? 0) > 0 },
-  { op: "CON", grain: "Pattern", terrain: "Network", holon: "low", ask: (s) => `What recurring relation runs through ${s}'s story — the same cause → consequence cycle found at a real recurrence floor?`, relevant: (q, r) => /(?:cycle|recurr|repeated|again|trend|pattern|cause|consequence|led to)/i.test(q) || (r?.relations ?? 0) > 2 },
-  // BORN: relevant when multiple sources were actually retained.
-  { op: "SYN", grain: "Ground", terrain: "Field", holon: "high", ask: (s) => `What received readings of ${s} merge into ONE carried ground the essay stands on — which accounts compile, with typed gaps for absences?`, relevant: (q, r) => /(?:source|record|account|history|literature|several)/i.test(q) || (r?.sources ?? 0) > 1 },
-  { op: "SYN", grain: "Figure", terrain: "Link", holon: "low", ask: (s) => `Where do two sources about ${s} agree into one claim with two witnesses — which re-sightings fold into the same note?`, relevant: (q, r) => /(?:agree|corroborat|witness|confirm|support|both)/i.test(q) || (r?.sources ?? 0) > 1 },
-  { op: "SYN", grain: "Pattern", terrain: "Network", holon: "high", ask: (s) => `How do the essay's parts about ${s} compose — how do its relations chain so a reader walks from one section to the next without repetition?`, relevant: () => true },
-  // ── Interpretation · what the reader holds ── (the essay's HIGH: Murch/Ranke)
-  { op: "DEF", grain: "Ground", terrain: "Atmosphere", holon: "high", ask: (s) => `What interpretive frame is the essay on ${s} declared in — a chronicle, an argument, a portrait — whichever the material demands?`, relevant: () => true },
-  { op: "DEF", grain: "Figure", terrain: "Lens", holon: "high", ask: (s) => `How many answers does the essay on ${s} hold — one thesis or several — DECLARED, never read off grammar?`, relevant: () => true },
-  // BORN: relevant when the material shows a genuine dispute.
-  { op: "DEF", grain: "Pattern", terrain: "Paradigm", holon: "high", ask: (s) => `What candidate framings of ${s} are proposed, which are REFUTED by the material, and which stay candidate — never given?`, relevant: (q, r) => /(?:debate|dispute|controv|interpret|framing|theor|argue)/i.test(q) || r?.disputes === true },
-  { op: "EVA", grain: "Ground", terrain: "Atmosphere", holon: "high", ask: (s) => `What does the essay owe the reader's accumulated picture of ${s} — and when does that ground MOVE (surprise contracts the window)?`, relevant: (q, r) => /(?:surpris|expect|known|assum|picture|assume)/i.test(q) || (r?.surprise ?? 0) > 0 },
-  { op: "EVA", grain: "Figure", terrain: "Lens", holon: "high", ask: (s) => `What test must each claim about ${s} pass — grounded in the retained material, witnessed, within the declared extent?`, relevant: () => true }, // every essay tests its claims
-  // BORN: relevant when multiple witnesses exist (several sources).
-  { op: "EVA", grain: "Pattern", terrain: "Paradigm", holon: "high", ask: (s) => `What is each claim about ${s}'s standing across all its witnesses — agree, single, disputed, contradicted, undetermined?`, relevant: (q, r) => /(?:several|multiple|sources?|studies?|reports?|claims?|findings?)/i.test(q) || (r?.sources ?? 0) > 1 },
-  { op: "REC", grain: "Ground", terrain: "Atmosphere", holon: "high", ask: (s) => `When does the essay about ${s} concede its frame and re-zero — what arrival starts a fresh atmosphere?`, relevant: () => true },
-  { op: "REC", grain: "Figure", terrain: "Lens", holon: "high", ask: (s) => `What would make the essay about ${s} take back a specific claim — and what new ground would be born with it?`, relevant: () => true },
-  // BORN: relevant when the material shows status/finding change.
-  { op: "REC", grain: "Pattern", terrain: "Paradigm", holon: "high", ask: (s) => `What finding about ${s} forces the whole declaration to be revised — a new subspecies, a changed status, a reversed trajectory?`, relevant: (q, r) => /(?:status|change|new|revis|discover|updat|finding)/i.test(q) || (r?.surprise ?? 0) > 3 },
-];
+// (VOID_CELLS removed: the fixed 27-cell ladder with baked `relevant: () => true`
+// universality was the pre-build the essay-shape-register was created to fix.
+// Cells now come only from the register's assertions (createShapeRegister), which
+// start CANDIDATE and are refutable — a shape is never inherited, only asserted.)
+
 
 // Which cells produce ESSAY CONTENT (a section the reader sees) vs. SHAPE
 // INSTRUMENTS (a question about the essay's own frame/declaration/revision —
@@ -296,7 +245,11 @@ export function voidCellsFor({ topic, question = "", openQuestions = [], shadowR
   // found (reading), not only the question's words. A cell is relevant when
   // either the question asks it OR the reading's state demands it — the void
   // is born from what was found, never a fixed count.
-  const source = shapeRegister?.cells?.length ? shapeRegister.cells : VOID_CELLS;
+  // No pre-built shape: when no register is supplied, use the register's own
+  // assertions (every cell CANDIDATE, refutable) — never an inherited ladder.
+  // Relevance is the caller's gate (or `relevance` below); a cell without a
+  // baked `relevant` is a candidate assertion, not a universal.
+  const source = shapeRegister?.cells?.length ? shapeRegister.cells : createShapeRegister().cells;
   for (const cell of source) {
     const op = cell.op, grain = cell.grain;
     const cellKey = `${op}·${grain}`;
@@ -308,7 +261,7 @@ export function voidCellsFor({ topic, question = "", openQuestions = [], shadowR
       continue;
     }
     const relevant = typeof cell.relevant === "function" ? cell.relevant(question ?? "", reading ?? {}) : cell.relevant !== false;
-    if (relevant) push(cell.ask(t), { op, grain, terrain: cell.terrain, relevant: true, cell: cellKey, essay: isEssayCell(op, grain, cell.holon), ...(cell.standing ? { standing: cell.standing } : {}) });
+    if (relevant) push(cell.ask(t), { op, grain, terrain: cell.terrain, relevant: true, cell: cellKey, essay: isEssayCell(op, grain, cell.holon), ...(cell.standing ? { standing: cell.standing } : {}), ...(Array.isArray(cell.history) && cell.history.length ? { history: cell.history } : {}), ...(cell.claim ? { claim: cell.claim } : {}), ...(cell.falsifying ? { falsifying: cell.falsifying } : {}) });
     else cells.push({ question: null, op, grain, terrain: cell.terrain ?? null, relevant: false, cell: cellKey, essay: isEssayCell(op, grain, cell.holon) });
   }
   return { cells, withheld, of: cells.length, relevant: cells.filter((c) => c.relevant).length, notRelevant: cells.filter((c) => !c.relevant).length, subject: t };
@@ -329,6 +282,7 @@ export function voidCellsFor({ topic, question = "", openQuestions = [], shadowR
 // revised). EVA then checks the written piece against this declaration, and
 // REC re-opens whatever the void still names as missing.
 import { cellOf } from "../kernel/cube.js";
+import { createShapeRegister } from "../organs/essay-shape-register.js";
 import { settling } from "../kernel/settling.js";
 import { declareVoid, zeroSpace, fill, voidsOf } from "./void-shape.js";
 

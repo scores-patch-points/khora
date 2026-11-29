@@ -8257,6 +8257,19 @@ export async function runProxyTurn({ sessionId, userId = null, model, task, chat
           // PROBABLE when the ground declares no seam of its own.
           const derivedBeats = beatsFromGround(groundingText(), { want: plannedSections.length || 5 });
           if (onNote) onNote({ move: "beats_derived", beats: derivedBeats.beats.length, from: derivedBeats.from, titles: derivedBeats.beats.map((b) => b.title).slice(0, 8) });
+          // PROVENANCE: the shape's inspiration is recorded on the append-only
+          // ledger — where it came from (ground seams vs ask count), the basis,
+          // the ground's content address, and the giver. The shape is never a
+          // pre-build; its origin is always traceable.
+          if (documentLedger) {
+            appendLedgerLine(documentLedger, {
+              role: "shape",
+              title: "Derived essay shape (beats)",
+              text: JSON.stringify({ beats: derivedBeats.beats.map((b) => ({ title: b.title, charge: b.charge, referents: b.referents })), provenance: derivedBeats.provenance }),
+              giver: "eoreader7:essay-fold:beatsFromGround",
+              basis: derivedBeats.provenance.basis,
+            }, { dir: ESSAY_LEDGER_DIR });
+          }
           const folded = foldWideToShape(atoms, { ground: groundingText(), beats: derivedBeats.beats.length ? derivedBeats.beats : null });
           // ── THE SPIRAL CONTRACT, LAYER 4: FOLD. LOW: a beat filled. HIGH:
           // no gap. A gap is not "(empty)" in a finished piece — it is the
