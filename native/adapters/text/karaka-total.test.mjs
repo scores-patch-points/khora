@@ -37,7 +37,12 @@ test("passive: the subject is karman, the by-phrase is kartṛ, with-phrase kara
 test("the marker child carries the role: on/after -> time or locus, from -> source, to -> recipient, because -> cause, in order to -> purpose", () => {
   const s1 = karakaRows([R(1, "Alice", "Alice", "PROPN", 2, "nsubj"), R(2, "gave", "give", "VERB", 0, "root"), R(3, "Bob", "Bob", "PROPN", 2, "iobj"), R(4, "the", "the", "DET", 5, "det"), R(5, "book", "book", "NOUN", 2, "obj"), R(6, "on", "on", "ADP", 7, "case"), R(7, "Monday", "Monday", "PROPN", 2, "obl")], { stem: "eng" });
   assert.deepEqual([by(s1, "Alice").karaka, by(s1, "Bob").karaka, by(s1, "book").karaka], ["kartṛ", "sampradāna", "karman"]);
-  assert.equal(by(s1, "Monday").karaka, "adhikaraṇa"); assert.deepEqual(by(s1, "Monday").karakaContested, ["kāla"]);
+  assert.equal(by(s1, "Monday").karaka, "kāla"); assert.deepEqual(by(s1, "Monday").karakaContested, ["adhikaraṇa"]); assert.equal(by(s1, "Monday").karakaVia, "marker:on:time-noun");
+  // the same marker under a place noun stays the locus; and "as" is a non-kāraka relation, never time or cause
+  const s1b = karakaRows([R(1, "Alice", "Alice", "PROPN", 4, "nsubj"), R(2, "sat", "sat", "VERB", 0, "root"), R(3, "on", "on", "ADP", 4, "case"), R(4, "table", "table", "NOUN", 2, "obl")], { stem: "eng" });
+  assert.equal(by(s1b, "table").karaka, "adhikaraṇa"); assert.deepEqual(by(s1b, "table").karakaContested, ["kāla"]);
+  const s6 = karakaRows([R(1, "Alice", "Alice", "PROPN", 2, "nsubj"), R(2, "works", "work", "VERB", 0, "root"), R(3, "as", "as", "ADP", 4, "case"), R(4, "doctor", "doctor", "NOUN", 2, "obl")], { stem: "eng" });
+  assert.equal(by(s6, "doctor").panini, "kriyāviśeṣaṇa"); assert.equal(by(s6, "doctor").karaka, null);
   const s2 = karakaRows([R(1, "Bob", "Bob", "PROPN", 2, "nsubj"), R(2, "read", "read", "VERB", 0, "root"), R(3, "after", "after", "ADP", 4, "case"), R(4, "dinner", "dinner", "NOUN", 2, "obl")], { stem: "eng" });
   assert.equal(by(s2, "dinner").karaka, "kāla"); assert.equal(by(s2, "dinner").karakaContested, undefined);
   const s3 = karakaRows([R(1, "Mary", "Mary", "PROPN", 2, "nsubj"), R(2, "walked", "walk", "VERB", 0, "root"), R(3, "from", "from", "ADP", 5, "case"), R(4, "the", "the", "DET", 5, "det"), R(5, "station", "station", "NOUN", 2, "obl")], { stem: "eng" });
