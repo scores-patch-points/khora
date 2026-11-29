@@ -1,2 +1,0 @@
-arm fold-ref: 41.8 chars/ms over 210557 chars; marks 0 rows in 0 bytes (NaN a row, 0.0% of the text); beings 0, names held open as ambiguous 0
-GUMUD train-fresh40b eng arm fold-ref: docs 40, system mentions 8680, dropped (crossing, off-sentence) 13 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-train-fresh40b-fold-ref-r40focus

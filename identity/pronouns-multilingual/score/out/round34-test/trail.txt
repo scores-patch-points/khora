@@ -1,6 +1,0 @@
-== khora: encode and fold (all kinds) into the log
-  seconds: 16.213076798
-== control REUSE: the fold again over the unchanged log (must write nothing)
-  seconds: 2.934925215
-== log bytes
-4315504	khora.jsonl

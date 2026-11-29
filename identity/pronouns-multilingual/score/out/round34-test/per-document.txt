@@ -1,7 +1,0 @@
-GUMUD-test-read: whole-file CoNLL 24.37  mean of documents 22.50  unscored 0
-GUMUD-test-readspk: whole-file CoNLL 30.35  mean of documents 28.08  unscored 0
-GUMUD-test-trail-full: whole-file CoNLL 48.08  mean of documents 47.30  unscored 0
-GUMUD-test-trail-full-null: whole-file CoNLL 33.46  mean of documents 32.75  unscored 0
-GUMUD-test-trail-full - GUMUD-test-readspk: mean +19.22  95% [+14.00, +24.49]  higher 27 lower 3 equal 0 of 30
-GUMUD-test-trail-full - GUMUD-test-read: mean +24.80  95% [+19.32, +30.24]  higher 27 lower 3 equal 0 of 30
-GUMUD-test-trail-full - GUMUD-test-trail-full-null: mean +14.55  95% [+12.21, +16.90]  higher 30 lower 0 equal 0 of 30

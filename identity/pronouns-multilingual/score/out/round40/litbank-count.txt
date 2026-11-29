@@ -1,3 +1,0 @@
-fold     right 2856 of 7800 (36.6%)
-subject  right 3016 of 7800 (38.7%); against the fold: better 643, worse 483, sign test p=NaN; POINTED 4111 of 7800: pointing right 1703, the fold's guess on those same pronouns right 1543
-object   right 2254 of 7800 (28.9%); against the fold: better 95, worse 697, sign test p=0.000; POINTED 2320 of 7800: pointing right 244, the fold's guess on those same pronouns right 846

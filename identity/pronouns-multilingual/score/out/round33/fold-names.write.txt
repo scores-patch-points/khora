@@ -1,2 +1,0 @@
-arm fold-names: 82.9 chars/ms over 136770 chars; marks 27499 rows in 142939 bytes (5.20 a row, 104.5% of the text); beings 715, names held open as ambiguous 11
-GUMUD dev eng arm fold-names: docs 30, system mentions 1200, dropped (crossing, off-sentence) 15 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-dev-fold-names

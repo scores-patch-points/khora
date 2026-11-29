@@ -1,6 +1,0 @@
-documents 40, sentences 2157, declared block starts 847
-episodes by carry: 434 boundaries; on a declared block start 40.6% (random placement 40.8%); recall of block starts 20.8%; per-document lift 2.4 points, 95% [-3.6, 9.2] over 40 documents
-   gold centre CONTINUES at 17.1% of episode starts against 18.8% elsewhere; per-document difference -1.5 points, 95% [-7.5, 4.7] over 40 documents
-episodes by surprise: 127 boundaries; on a declared block start 34.6% (random placement 39.7%); recall of block starts 5.2%; per-document lift -7.3 points, 95% [-17.1, 3.0] over 40 documents
-   gold centre CONTINUES at 25.2% of episode starts against 18.0% elsewhere; per-document difference 6.3 points, 95% [-1.9, 15.2] over 40 documents
-for comparison, the gold centre continues at 14.5% of declared block starts

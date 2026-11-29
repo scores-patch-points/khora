@@ -1,2 +1,0 @@
-arm trail-full-null: from the log alone; texts with no text-referents entry 0; beings 1764; pronouns 799
-GUMUD test eng arm trail-full-null: docs 30, system mentions 5715, dropped (crossing, off-sentence) 12 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-test-trail-full-null-r35
