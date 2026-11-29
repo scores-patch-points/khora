@@ -15,6 +15,7 @@
 // re-folds the whole thread, which is milliseconds at conversation size.
 import { createHash } from "node:crypto";
 import { makeEngine } from "./engine.mjs";
+import { makeLangThread } from "./thread-lang.mjs";
 import { rowsOfFor } from "../reading.js";
 import * as READING from "../reading.js";   // readerFor (the language gate and the recaser: Parsing fixes) is optional here: a namespace import does not fail where it is not there yet
 import { splitSentences } from "../adapters/text/spans.js";
@@ -285,6 +286,7 @@ export async function makeThread({ hl, know = null, now = () => new Date(), janu
     return { g, heard, step: { step: "verb_stand_in", ran: true, asked: qv, near, verdict: g.verdict, ...(g.chosen ? { read_as: g.chosen.verb, similarity: g.chosen.similarity, agreed: g.agreeing, ...(g.alsoSays?.length ? { also: g.alsoSays } : {}) } : {}), ...(g.verdict === "other" ? { answers: g.answers.map((x) => ({ verb: x.verb, answer: x.answer })) } : {}) } };
   }
   let msgN = 0;
+  const langThreads = new Map();        // stem -> makeLangThread(...): one fold per other language the gate placed
   let pending = null;                   // { gap, args, question }: the last question no door has filled yet
   let chain = Promise.resolve();        // one message at a time: a slow lookup must not let the next message overtake it (found 2026-11-23)
   const serial = (fn) => (...args) => { const run = chain.then(() => fn(...args)); chain = run.catch(() => {}); return run; };
@@ -712,7 +714,7 @@ export async function makeThread({ hl, know = null, now = () => new Date(), janu
     if (!opts._gated && !t.startsWith("/") && READING.readerFor) {
       let g = null; try { g = await READING.readerFor(t, { thread: "eng", known: [...new Set((cast?.referents ?? []).filter((b) => b.kind === "name").map((b) => b.forms?.[0]?.[0]).filter(Boolean))] }); } catch { g = null; }   // the gate itself unavailable: the old reading stands, and state() says so
       const name = (stem) => { try { return stem ? new Intl.DisplayNames(["en"], { type: "language" }).of(stem) : null; } catch { return null; } };
-      const placedElsewhere = g && !g.gap && g.language && g.language !== "eng", noCodec = g?.gap?.gap === "no_codec", foreignScript = g?.gap?.gap === "no_language" && g.gap.evidence === "script";
+      const placedElsewhere = g && !g.gap && g.language && g.language !== "eng", noCodec = g?.gap?.gap === "no_codec", notVendored = g?.gap?.gap === "codec_not_vendored", foreignScript = g?.gap?.gap === "no_language" && g.gap.evidence === "script";
       // THE DETECTOR DID NOT DECIDE, AND THERE IS A LOT TO READ: the gate's own counts (gap.readable words, gap.knownToEnglish of them known to the English prior) cannot tell novel English NAMES from foreign words ("Zelko met Brannoc."
       // is 3 readable, 1 known, like "kal milte hai yaar" 4 and 1), but the message can: a word typed with a capital in the middle of a sentence is a name's kind of word, not evidence of another language. So a message is refused as
       // "not English I know" only when it has three or more words that English does not know, typed in lower case (or opening a sentence), and they are most of what it says; one or two unknowns and names are read as the thread's
@@ -723,11 +725,21 @@ export async function makeThread({ hl, know = null, now = () => new Date(), janu
         const letters = (w) => [...w].filter((ch) => ch.toLowerCase() !== ch.toUpperCase()).length, hasDigit = (w) => [...w].some((ch) => ch >= "0" && ch <= "9"), stops = new Set([".", "!", "?"]);   // a character with two cases is a letter of a cased script (a foreign script was refused above)
         for (let i = 0; i < toks.length; i++) { const w = String(toks[i].form); if (toks[i].upos === "PUNCT" || letters(w) < 2 || hasDigit(w)) continue; const opening = i === 0 || stops.has(String(toks[i - 1].form)); const capital = w[0] !== w[0].toLowerCase(); if (capital && !opening) continue; if (!wordKnown({ form: w })) n++; }
         return n; })() : 0;
+      // ANOTHER LANGUAGE WITH A UD PARSER IS ANSWERED IN ITS OWN FOLD (2026-11-29, thread-lang.mjs): the thread keeps one fold per language, built from the same pieces, and a message the gate places in such a language is read into
+      // it (a statement) or answered from it (a question: a message that ends in a question mark). Its answers are copied spans of what was said in that language. A language with no parser stays the typed gap below.
+      if (placedElsewhere) {
+        const lt = await (langThreads.get(g.language) ?? langThreads.set(g.language, makeLangThread({ lang: g.language, hl })).get(g.language));
+        if (!lt.gap) {
+          const step = { step: "language", language: g.language, evidence: g.evidence ?? null, gap: null, detail: `answered in its own ${g.language} fold (${lt.state().parseBy ?? "UD parser"}); ${lt.state().gaps.join("; ")}` };
+          if (t.endsWith("?") || t.endsWith("？") || t.endsWith("؟")) { const r = await lt.ask(t); return { ...r, question: t, tools: [], trace: [step], acts: { working: r.type, open: false, alternatives: [] } }; }
+          const r = await lt.say(t); return { question: t, type: "read", handled: true, language: g.language, text: r?.sentences ? "Noted." : "Noted, though I found nothing in it to hold.", facts: [], referents: [], sentences: r?.sentences ?? 0, tools: [], trace: [step], acts: { working: "read", open: false, alternatives: [] } };
+        }
+      }
       const mostlyUnknown = unknownWords >= 3 && unknownWords * 2 > (g?.gap?.readable ?? 0);
-      if (placedElsewhere || noCodec || foreignScript || mostlyUnknown) {
+      if (placedElsewhere || noCodec || notVendored || foreignScript || mostlyUnknown) {
         const lang = name(g.language ?? g.gap?.language);
-        const text = mostlyUnknown ? "I couldn't tell what language that is: most of the words aren't English I know, so I haven't read it." : foreignScript ? "That is in a script I have no reader for, so I haven't read it." : noCodec ? `That looks like ${lang ?? "a language I have no name for"}, and I have no reader for it yet, so I haven't read it.` : `That looks like ${lang ?? "another language"}. I read English here, so I haven't read it.`;
-        return { question: t, type: "unread", handled: false, gap: noCodec ? "no_codec" : foreignScript || mostlyUnknown ? "no_language" : "language_not_english", text, tools: [], trace: [{ step: "language", language: g.language ?? g.gap?.language ?? null, evidence: g.evidence ?? g.gap?.evidence ?? null, gap: g.gap?.gap ?? "not_english", detail: g.gap?.detail ?? null }], acts: { working: "unread", open: false, alternatives: [] } };
+        const text = mostlyUnknown ? "I couldn't tell what language that is: most of the words aren't English I know, so I haven't read it." : foreignScript ? "That is in a script I have no reader for, so I haven't read it." : notVendored ? `That looks like ${lang ?? "a language I have no name for"}. A reader for it is catalogued (${g.gap.licence ?? "licence not redistributable"}) but not installed on this machine, so I haven't read it. ${g.gap.detail ?? ""}`.trim() : noCodec ? `That looks like ${lang ?? "a language I have no name for"}, and I have no reader for it yet, so I haven't read it.` : `That looks like ${lang ?? "another language"}. I read English here, so I haven't read it.`;
+        return { question: t, type: "unread", handled: false, gap: notVendored ? "codec_not_vendored" : noCodec ? "no_codec" : foreignScript || mostlyUnknown ? "no_language" : "language_not_english", text, tools: [], trace: [{ step: "language", language: g.language ?? g.gap?.language ?? null, evidence: g.evidence ?? g.gap?.evidence ?? null, gap: g.gap?.gap ?? "not_english", detail: g.gap?.detail ?? null }], acts: { working: "unread", open: false, alternatives: [] } };
       }
       if (g?.gap) opts = { ...opts, _langTrace: { step: "language", language: null, evidence: g.gap.evidence ?? null, gap: g.gap.gap, detail: `${g.gap.detail ?? ""}${g.gap.candidate ? " (candidate: " + JSON.stringify(g.gap.candidate) + ")" : ""}`.trim(), read_as: "english (the thread's declared language)" } };
       opts = { ...opts, _gated: true };

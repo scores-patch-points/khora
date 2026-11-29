@@ -115,7 +115,7 @@ export async function rowsOfFor(stem) {
  *  The man in the box asks what language a line is before he reads it (adapters/text/language-gate.mjs: the language identifier, then how much of it is English the reader knows).
  *    readerFor(text, { thread, known }) -> { rows, language, evidence, parseBy?, gap: null | { gap: "no_codec" | "no_language", language: <stem>|null, evidence: "script" | "detector", detail, candidate?, readable, knownToEnglish } }
  *  `readable` = the message's words of two or more letters with no digit; `knownToEnglish` = how many of them the English POS prior has met (so a caller can tell "Hmm" from "kal milte hai yaar").
- *  gap "no_codec": the language is known and no codec reads it (language says which); gap "no_language": the message's language could not be established (language is null; evidence says whether
+ *  gap "no_codec": the language is known and no codec reads it (language says which); gap "codec_not_vendored": a codec is catalogued for it (pointed at, not redistributable) but not built on this machine, and the detail says the command; gap "no_language": the message's language could not be established (language is null; evidence says whether
  *  it is a script no prior holds or the identifier did not decide). `candidate` is the identifier's weak guess when it did not stand ("it might be Welsh"): for the words of the reply, never an assertion.
  *  per message, never per thread (a thread can code-switch). `thread` is the thread's language, used only when the message has nothing in it to read; `known` is the names the thread was
  *  told (the notebook), handed to the English recaser. rowsOf(text) from rowsOfFor("eng") is unchanged, for callers that have already decided the language. */
@@ -129,6 +129,10 @@ export async function readerFor(text, { thread = null, known = null } = {}) {
   const gapEvidence = lang.evidence === "script" ? "script" : "detector";
   if (!lang.language) return { rows: [], language: null, evidence: lang.evidence, gap: { gap: "no_language", language: null, evidence: gapEvidence, detail: lang.detail, ...(lang.candidate ? { candidate: lang.candidate } : {}), readable: lang.readable, knownToEnglish: lang.knownToEnglish } };
   const p = await rowsOfFor(lang.language);
+  // A CODEC THAT IS CATALOGUED BUT NOT INSTALLED IS NOT "NO CODEC" (found 2026-11-29): a treebank whose licence forbids redistribution is pointed at in janus priors/ud-codecs.json and built on the machine that uses it
+  // (janus scripts/vendor-ud-codec.mjs <code>). Saying "no codec" for it tells the user nothing can be done; the gap says what is missing and the command that fills it.
+  if (p.gap) { const { codecStatus } = await import("./adapters/text/grammar-ud.js"), cs = codecStatus(lang.language, { priors: (await import("./the-fold/prior-source.mjs")).priorsHome().dir });
+    if (cs.pointed && !cs.held) return { rows: [], language: lang.language, evidence: lang.evidence, gap: { gap: "codec_not_vendored", language: lang.language, evidence: gapEvidence, detail: cs.why, licence: cs.licence, source: cs.source, readable: lang.readable, knownToEnglish: lang.knownToEnglish } }; }
   if (p.gap) return { rows: [], language: lang.language, evidence: lang.evidence, gap: { gap: "no_codec", language: lang.language, evidence: gapEvidence, detail: p.gap, readable: lang.readable, knownToEnglish: lang.knownToEnglish } };
   return { rows: p.rowsOf(text, { known }) ?? [], language: lang.language, evidence: lang.evidence, parseBy: p.by, gap: null };
 }

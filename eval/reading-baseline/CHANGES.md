@@ -226,3 +226,6 @@ files changed since the last record: native/the-fold/pharos-gate.mjs, native/the
 
 ## 2026-11-28: fold-coref.mjs takes an option names: "whole" (the-fold/fold-names.mjs, now a reading file): a being is keyed by its whole name (titles out, capitalised amod adjectives and one particle continuation in), settled longest first. OFF by default and not in CANONICAL_FOLD; with it off the beings are JSON-identical on all 30 GUM dev documents. Measured with it on (DEV, disclosed, exploratory, UD English GUM dev, official scorer): CoNLL 54.75 -> 54.80 (no gain); cross-text name pairs same by gold 23/34 -> 19/26, too few to call. identity/novels/NOTE-ROUND38-WHOLE-NAMES.md.
 files changed since the last record: native/the-fold/fold-coref.mjs, native/the-fold/fold-names.mjs
+
+## 2026-11-29: gate (reading.js readerFor): a codec catalogued but not built on this machine is the gap codec_not_vendored (with licence and the build command) instead of no_codec; grammar-ud.js maps the gate's stems fas -> pes and cmn-hans -> cmn, whose codecs were on disk. No English path changed: sha256 of the full readDocument output for two English passages is identical on origin/main (c3e7f93) and on this branch merged with it (987d2dee3163...). Metrics unchanged and not re-measured, because nothing that produces them was touched.
+files changed since the last record: native/reading.js

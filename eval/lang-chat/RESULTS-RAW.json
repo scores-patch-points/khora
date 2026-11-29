@@ -1,0 +1,55 @@
+03:53:24 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:24 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:24 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:24 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:28 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:28 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:28 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:28 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:34 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:34 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:34 kinds: 0 (0 stable) over 0 referents in 0 ms
+03:53:34 kinds: 0 (0 stable) over 0 referents in 0 ms
+{
+ "n": 36,
+ "pooled": {
+  "correct": 33,
+  "control_gap": 35,
+  "gap": 3,
+  "control_wrong": 1
+ },
+ "fra": {
+  "correct": 11,
+  "control_gap": 12,
+  "gap": 1
+ },
+ "deu": {
+  "correct": 11,
+  "control_gap": 11,
+  "gap": 1,
+  "control_wrong": 1
+ },
+ "spa": {
+  "correct": 11,
+  "control_gap": 12,
+  "gap": 1
+ },
+ "wrong": [],
+ "gaps": [
+  {
+   "lang": "fra",
+   "q": "Que Paul a-t-il écrit ?",
+   "gap": "no_question_word"
+  },
+  {
+   "lang": "deu",
+   "q": "Wer aß das Essen?",
+   "gap": "no_answer"
+  },
+  {
+   "lang": "spa",
+   "q": "¿Quién perdió la llave?",
+   "gap": "no_answer"
+  }
+ ]
+}

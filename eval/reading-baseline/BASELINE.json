@@ -211,7 +211,7 @@
   }
  },
  "files": {
-  "native/reading.js": "947d488ffe7cd92f59969cdb1c8014aa24df93353cccf9daf413e965ec78eb3c",
+  "native/reading.js": "8ce025bab8232316d59184cde5149518de54c0d0ce97f9eeac306471dd82c00d",
   "native/the-fold/pharos-gate.mjs": "8ba05c5a119684caa4cdef0827797687347423bcf399f632f85b786743c02488",
   "native/the-fold/fold-door.mjs": "128f6ffc31591a31ce65cd33ce27caee40ae32cf8dc860a5424ca8120b28d6ef",
   "native/the-fold/pharos-fold.mjs": "06f37bd9b7bd8fc6c6356d49994821fad6dc097e7a1bb3c8ee630fca546852d8",
@@ -260,5 +260,5 @@
   "identity/givers/wikidata-given-names-en.json": "c522b09d9be8d8acb38ed7b5352cda2673c93446a51eb557e3fbe33bdd4f3aae",
   "native/adapters/text/speakers.js": "c1dbe7ef2562deabea22e0a341ab3e13ec7126622953bf42c37ccaeb145e5aed"
  },
- "recorded": "2026-11-28"
+ "recorded": "2026-11-29"
 }

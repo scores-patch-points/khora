@@ -36,7 +36,13 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 export { EN, KARAKAS, PART, PERSPECTIVES };
 
-export async function makeEngine({ hl: hlUrl = "http://127.0.0.1:11450" } = {}) {
+// THE QUESTION WORD, BY LANGUAGE. English keeps its declared list (WH). Any other language reads it off the parser's own mark, never a word list: a pronoun, adverb or determiner the parser marks
+// PronType=Int (interrogative) or Rel (a parser that tags "qui" a relative: French does). The mark is the reader's row, so a language with a UD parser has its question word without a table of its words.
+const WH_MARKS = new Set(["Int", "Rel"]);
+const whMarked = (r) => ["PRON", "ADV", "DET"].includes(r.upos) && String(r.feats ?? "").split("|").some((f) => f.startsWith("PronType=") && f.slice(9).split(",").some((v) => WH_MARKS.has(v)));   // a UD feature may hold several values ("Int,Rel")
+
+export async function makeEngine({ hl: hlUrl = "http://127.0.0.1:11450", lang = "eng" } = {}) {
+const isWh = (r) => (lang === "eng" ? WH.has(r.form.toLowerCase()) : whMarked(r));
 const HL = hlUrl.endsWith("/") ? hlUrl.slice(0, -1) : hlUrl;
 // ── the hyperlexicon, through its door ───────────────────────────────────────────────────────────────────────────
 async function hl(asks) {
@@ -436,7 +442,7 @@ async function textProfile(text) {
   if (t.endsWith("?")) return { kind: "question", ...(await answer(t)) };
   const words = t.split(" ").filter(Boolean);
   if (words.length === 1) return await wordProfile(words[0].normalize("NFC"));
-  parser ??= await (await K("native/reading.js")).rowsOfFor("eng");
+  parser ??= await (await K("native/reading.js")).rowsOfFor(lang);
   const rows = parser.rowsOf(t) ?? [];
   const kids = new Map(); for (const r of rows) { if (!kids.has(r.head)) kids.set(r.head, []); kids.get(r.head).push(r); }
   const frames = [];
@@ -475,15 +481,15 @@ function declarativeOf(rows, wh) {
   return { text: words.join(" ") + ".", verb: low(verb), doSupport, strandedPrep: rest.length && rest[rest.length - 1].upos === "ADP" ? low(rest[rest.length - 1]) : null };
 }
 async function readQuestion(q) {
-  parser ??= await (await K("native/reading.js")).rowsOfFor("eng");
+  parser ??= await (await K("native/reading.js")).rowsOfFor(lang);
   const asked = parser.rowsOf(q) ?? [];
-  const wh0 = asked.find((r) => WH.has(r.form.toLowerCase()));
-  const decl = declarativeOf(asked, wh0);
+  const wh0 = asked.find(isWh);
+  const decl = lang === "eng" ? declarativeOf(asked, wh0) : null;   // the inverted-auxiliary re-reading is English grammar: another language is read as the parser gave it
   const rows = decl ? (parser.rowsOf(decl.text) ?? asked) : asked;
   const byId = new Map(rows.map((r) => [r.id, r]));
   const kids = new Map(); for (const r of rows) { if (!kids.has(r.head)) kids.set(r.head, []); kids.get(r.head).push(r); }
   const low = (r) => (r.lemma ?? r.form).toLowerCase();
-  const wh = decl ? null : rows.find((r) => WH.has(r.form.toLowerCase()));
+  const wh = decl ? null : rows.find(isWh);
   // the action: in a declarative re-reading, the verb itself; else the wh-word's governing verb, else the root
   let root = rows.find((r) => r.head === 0) ?? null;
   let kriya = decl ? (rows.find((r) => low(r) === decl.verb) ?? root) : root;
@@ -507,9 +513,9 @@ async function readQuestion(q) {
     // a determiner wh ("which general") stands for its noun
     const target = wh.deprel === "det" ? byId.get(wh.head) ?? wh : wh;
     const marked = (kids.get(target.id) ?? []).some((c) => c.deprel === "case");
-    if (wh.form.toLowerCase() === "whom" && !marked) { gap = ["karman"]; gapVia = "declared: \"whom\" without a preposition asks for the patient"; }
+    if (lang === "eng" && wh.form.toLowerCase() === "whom" && !marked) { gap = ["karman"]; gapVia = "declared: \"whom\" without a preposition asks for the patient"; }
     else if (KARAKAS.includes(target.panini)) { gap = [target.panini, ...(target.karakaContested ?? [])]; gapVia = `the question word's own role (${target.deprel})`; }
-    else if (WH_KARAKA[wh.form.toLowerCase()]) { gap = WH_KARAKA[wh.form.toLowerCase()]; gapVia = `declared: "${wh.form.toLowerCase()}" asks for ${gap[0]}`; }
+    else if (lang === "eng" && WH_KARAKA[wh.form.toLowerCase()]) { gap = WH_KARAKA[wh.form.toLowerCase()]; gapVia = `declared: "${wh.form.toLowerCase()}" asks for ${gap[0]}`; }
     else if (target.panini === "kāraka") { gap = ["kāraka"]; gapVia = "an undetermined participant"; }
     else if (copular || target === root) { gap = ["samānādhikaraṇa"]; gapVia = "an identity question (what / who is …)"; }
   }
@@ -520,7 +526,7 @@ async function readQuestion(q) {
     if (c.upos === "ADP" && !(kids.get(c.id) ?? []).length) continue;   // a stranded preposition ("Who did Jonathan write a letter to?") is the gap's role, not a participant
     if (!PART.has(c.panini) && c.deprel !== "nsubj" && c.deprel !== "obj") continue;
     const sub = []; const st = [c]; while (st.length) { const x = st.pop(); sub.push(x); for (const y of kids.get(x.id) ?? []) st.push(y); }
-    if (sub.some((x) => WH.has(x.form.toLowerCase()))) continue;
+    if (sub.some(isWh)) continue;
     filled.push({ label: c.panini, head: fold(low(c)), form: c.form, names: sub.filter((x) => x.upos === "PROPN").map((x) => fold(x.form)) });
   }
   const passive = !!kriya && (kids.get(kriya.id) ?? []).some((c) => c.deprel === "aux:pass" || c.deprel === "nsubj:pass");
@@ -583,7 +589,10 @@ async function answer(q, { upTo = null, limit = 12, polarity = false, neg = fals
   out.matching = "the question's participants in the same roles (agent and patient swap across voices)";
   for (const { f, viaSynonym } of kept) {
     const sameRole = Q.filled.filter((w) => f.roles.some((g) => FM(w, g) && roleOk(w, g, f))).length;
-    const fillers = gapSet ? f.roles.filter((g) => gapSet.has(g.label) || (g.contested ?? []).some((c) => gapSet.has(c))) : [];
+    // AN ANSWER NEVER REPEATS WHAT THE QUESTION ALREADY NAMES (non-English only, 2026-11-29): a parser that tags the question word as the subject ("Was gab Maria Peter?", German) makes the agent the asked role, and the
+    // frame's agent is then "Maria", a participant the question itself holds. That was answered WRONG; with the guard it is a typed gap (no filler left). English keeps its own path unchanged.
+    const asked = gapSet ? f.roles.filter((g) => gapSet.has(g.label) || (g.contested ?? []).some((c) => gapSet.has(c))) : [];
+    const fillers = lang === "eng" ? asked : asked.filter((g) => !Q.filled.some((w) => fillerMatches(w, g)));
     const pronounOnly = fillers.length > 0 && fillers.every((g) => g.pron);
     const used = new Set(fillers.map((g) => g.node));
     const hit = { order: f.order, kriya: f.kriya, viaSynonym, voice: f.voice, sameRole, chapter: f.span ? chapterAt(f.span[0]) : null, sentence: clip(f.span), address: address(f.span), at: f.span?.[0] ?? null,
