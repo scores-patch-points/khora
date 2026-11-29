@@ -1,0 +1,2 @@
+arm read-names: 8.6 chars/ms over 143216 chars
+GUMUD test eng arm read-names: docs 30, system mentions 1476, dropped (crossing, off-sentence) 32 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-test-read-names

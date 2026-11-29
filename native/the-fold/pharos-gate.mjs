@@ -113,6 +113,10 @@ export function weaveReferents({ text, referents, edges = [] }) {
 
 // WRITES-TO-PHAROS + FULL-CAPACITY at the moment of acting: write ONE entry for this read into pharos (what was read by content hash, never the text; the capacities; the competency tier) and refuse when a capacity was left out.
 // A throw here means the caller does not get the read. Under `node --test` the log and chatter go to the temp directory unless PHAROS / PHAROS_CHATTER say otherwise, so tests never write to the real ~/.pharos.
+// THE FOLD IS WRITTEN WITH EVERY READ (2026-11-28). A read that passes this gate also leaves, in the same log, the encoding of its text (the codec's rows, packed) and what is folded from it (the-fold/fold-door.mjs registers the
+// writer here; the gate imports nothing of it). So whichever door a text entered by, the pharos holds the best reading khora has of it, by kind, for whoever comes next. KHORA_NO_FOLD=1 turns it off (the control).
+let FOLD_WRITER = null;
+export const setFoldWriter = (fn) => { FOLD_WRITER = typeof fn === "function" ? fn : null; };
 export function recordRead(w, text, { door, allowDegraded = false } = {}) {
   if (!IS_NODE || process.env.KHORA_NO_PHAROS_GATE === "1") return w;
   assertPharos();
@@ -124,6 +128,7 @@ export function recordRead(w, text, { door, allowDegraded = false } = {}) {
     body: { chars: str.length, language: c?.stem ?? w?.language?.stem ?? null, tier: c?.tier ?? null, skipped: w?.skipped ?? null, gaps: [...new Set((w?.gaps ?? []).map((g) => g?.gap ?? g))].slice(0, 20), pronounsBound: Array.isArray(w?.pronounsPresence) ? w.pronounsPresence.length : null },
   });
   weaveFullRead(w, str, { door, pharosDir });
+  if (FOLD_WRITER && process.env.KHORA_NO_FOLD !== "1") { try { FOLD_WRITER(w, str, { P, pharosDir, door }); } catch (e) { try { Object.defineProperty(w, "fold", { value: { gap: "fold_failed", why: String(e?.message ?? e).slice(0, 200) }, enumerable: false, configurable: true }); } catch { /* a frozen entry keeps what it has */ } } }
   return w;
 }
 

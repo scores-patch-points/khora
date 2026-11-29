@@ -1,0 +1,2 @@
+arm read: 9.5 chars/ms over 190598 chars
+GUMUD fresh eng arm read: docs 40, system mentions 2251, dropped (crossing, off-sentence) 50 -> /home/user/khora/identity/pronouns-multilingual/score/out/GUMUD-fresh

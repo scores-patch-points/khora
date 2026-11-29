@@ -1,0 +1,10 @@
+== fold-names: head match, singletons ignored
+muc
+Recall: 9.14  Precision: 73.28  F1: 16.25
+bcub
+Recall: 5.19  Precision: 68.46  F1: 9.66
+ceafe
+Recall: 8.49  Precision: 46.90  F1: 14.38
+CoNLL score: 13.43
+== singletons INCLUDED
+CoNLL score: 15.35

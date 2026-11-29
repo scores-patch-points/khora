@@ -1,0 +1,916 @@
+{
+ "documents": [
+  {
+   "id": "GUM_academic_discrimination",
+   "sentences": 54,
+   "declared": 23,
+   "kinds": {
+    "carry": {
+     "boundaries": 6,
+     "onBlock": 2,
+     "expectedOnBlock": 2.609,
+     "drawsAsGood": 0.8475,
+     "continues": 0,
+     "withTransition": 6,
+     "restContinues": 4,
+     "restWithTransition": 47
+    },
+    "surprise": {
+     "boundaries": 3,
+     "onBlock": 0,
+     "expectedOnBlock": 1.3225,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 3,
+     "restContinues": 4,
+     "restWithTransition": 50
+    }
+   },
+   "blockStartContinues": 2,
+   "blockStartWithTransition": 23
+  },
+  {
+   "id": "GUM_academic_eegimaa",
+   "sentences": 36,
+   "declared": 7,
+   "kinds": {
+    "carry": {
+     "boundaries": 1,
+     "onBlock": 1,
+     "expectedOnBlock": 0.1975,
+     "drawsAsGood": 0.1975,
+     "continues": 0,
+     "withTransition": 1,
+     "restContinues": 6,
+     "restWithTransition": 34
+    },
+    "surprise": {
+     "boundaries": 3,
+     "onBlock": 1,
+     "expectedOnBlock": 0.5725,
+     "drawsAsGood": 0.486,
+     "continues": 2,
+     "withTransition": 3,
+     "restContinues": 4,
+     "restWithTransition": 32
+    }
+   },
+   "blockStartContinues": 1,
+   "blockStartWithTransition": 7
+  },
+  {
+   "id": "GUM_bio_dvorak",
+   "sentences": 29,
+   "declared": 5,
+   "kinds": {
+    "carry": {
+     "boundaries": 4,
+     "onBlock": 1,
+     "expectedOnBlock": 0.7435,
+     "drawsAsGood": 0.5855,
+     "continues": 2,
+     "withTransition": 4,
+     "restContinues": 16,
+     "restWithTransition": 24
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 0,
+     "expectedOnBlock": 0.363,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 18,
+     "restWithTransition": 26
+    }
+   },
+   "blockStartContinues": 3,
+   "blockStartWithTransition": 5
+  },
+  {
+   "id": "GUM_bio_jespersen",
+   "sentences": 40,
+   "declared": 13,
+   "kinds": {
+    "carry": {
+     "boundaries": 8,
+     "onBlock": 6,
+     "expectedOnBlock": 2.6615,
+     "drawsAsGood": 0.0095,
+     "continues": 3,
+     "withTransition": 8,
+     "restContinues": 16,
+     "restWithTransition": 31
+    },
+    "surprise": {
+     "boundaries": 4,
+     "onBlock": 1,
+     "expectedOnBlock": 1.336,
+     "drawsAsGood": 0.817,
+     "continues": 4,
+     "withTransition": 4,
+     "restContinues": 15,
+     "restWithTransition": 35
+    }
+   },
+   "blockStartContinues": 4,
+   "blockStartWithTransition": 13
+  },
+  {
+   "id": "GUM_conversation_lambada",
+   "sentences": 91,
+   "declared": 52,
+   "kinds": {
+    "carry": {
+     "boundaries": 20,
+     "onBlock": 14,
+     "expectedOnBlock": 11.5415,
+     "drawsAsGood": 0.164,
+     "continues": 2,
+     "withTransition": 20,
+     "restContinues": 14,
+     "restWithTransition": 70
+    },
+    "surprise": {
+     "boundaries": 6,
+     "onBlock": 3,
+     "expectedOnBlock": 3.475,
+     "drawsAsGood": 0.803,
+     "continues": 1,
+     "withTransition": 6,
+     "restContinues": 15,
+     "restWithTransition": 84
+    }
+   },
+   "blockStartContinues": 7,
+   "blockStartWithTransition": 52
+  },
+  {
+   "id": "GUM_conversation_retirement",
+   "sentences": 102,
+   "declared": 68,
+   "kinds": {
+    "carry": {
+     "boundaries": 22,
+     "onBlock": 16,
+     "expectedOnBlock": 14.8015,
+     "drawsAsGood": 0.3775,
+     "continues": 1,
+     "withTransition": 22,
+     "restContinues": 9,
+     "restWithTransition": 79
+    },
+    "surprise": {
+     "boundaries": 8,
+     "onBlock": 7,
+     "expectedOnBlock": 5.3465,
+     "drawsAsGood": 0.1895,
+     "continues": 0,
+     "withTransition": 8,
+     "restContinues": 10,
+     "restWithTransition": 93
+    }
+   },
+   "blockStartContinues": 7,
+   "blockStartWithTransition": 68
+  },
+  {
+   "id": "GUM_court_insanity",
+   "sentences": 39,
+   "declared": 14,
+   "kinds": {
+    "carry": {
+     "boundaries": 4,
+     "onBlock": 2,
+     "expectedOnBlock": 1.458,
+     "drawsAsGood": 0.4585,
+     "continues": 2,
+     "withTransition": 4,
+     "restContinues": 13,
+     "restWithTransition": 34
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 1,
+     "expectedOnBlock": 0.7455,
+     "drawsAsGood": 0.609,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 15,
+     "restWithTransition": 36
+    }
+   },
+   "blockStartContinues": 2,
+   "blockStartWithTransition": 14
+  },
+  {
+   "id": "GUM_court_mitigation",
+   "sentences": 33,
+   "declared": 4,
+   "kinds": {
+    "carry": {
+     "boundaries": 6,
+     "onBlock": 1,
+     "expectedOnBlock": 0.77,
+     "drawsAsGood": 0.5955,
+     "continues": 2,
+     "withTransition": 6,
+     "restContinues": 3,
+     "restWithTransition": 26
+    },
+    "surprise": {
+     "boundaries": 3,
+     "onBlock": 2,
+     "expectedOnBlock": 0.3665,
+     "drawsAsGood": 0.0315,
+     "continues": 1,
+     "withTransition": 3,
+     "restContinues": 4,
+     "restWithTransition": 29
+    }
+   },
+   "blockStartContinues": 1,
+   "blockStartWithTransition": 4
+  },
+  {
+   "id": "GUM_essay_fear",
+   "sentences": 60,
+   "declared": 23,
+   "kinds": {
+    "carry": {
+     "boundaries": 9,
+     "onBlock": 3,
+     "expectedOnBlock": 3.5245,
+     "drawsAsGood": 0.78,
+     "continues": 0,
+     "withTransition": 9,
+     "restContinues": 14,
+     "restWithTransition": 50
+    },
+    "surprise": {
+     "boundaries": 4,
+     "onBlock": 2,
+     "expectedOnBlock": 1.5545,
+     "drawsAsGood": 0.504,
+     "continues": 0,
+     "withTransition": 4,
+     "restContinues": 14,
+     "restWithTransition": 55
+    }
+   },
+   "blockStartContinues": 4,
+   "blockStartWithTransition": 23
+  },
+  {
+   "id": "GUM_essay_system",
+   "sentences": 55,
+   "declared": 19,
+   "kinds": {
+    "carry": {
+     "boundaries": 11,
+     "onBlock": 3,
+     "expectedOnBlock": 3.9065,
+     "drawsAsGood": 0.828,
+     "continues": 0,
+     "withTransition": 11,
+     "restContinues": 15,
+     "restWithTransition": 43
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 1,
+     "expectedOnBlock": 0.7075,
+     "drawsAsGood": 0.5875,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 15,
+     "restWithTransition": 52
+    }
+   },
+   "blockStartContinues": 4,
+   "blockStartWithTransition": 19
+  },
+  {
+   "id": "GUM_fiction_falling",
+   "sentences": 76,
+   "declared": 26,
+   "kinds": {
+    "carry": {
+     "boundaries": 18,
+     "onBlock": 5,
+     "expectedOnBlock": 6.217,
+     "drawsAsGood": 0.8305,
+     "continues": 1,
+     "withTransition": 18,
+     "restContinues": 15,
+     "restWithTransition": 57
+    },
+    "surprise": {
+     "boundaries": 11,
+     "onBlock": 3,
+     "expectedOnBlock": 3.8165,
+     "drawsAsGood": 0.811,
+     "continues": 4,
+     "withTransition": 11,
+     "restContinues": 12,
+     "restWithTransition": 64
+    }
+   },
+   "blockStartContinues": 3,
+   "blockStartWithTransition": 26
+  },
+  {
+   "id": "GUM_fiction_teeth",
+   "sentences": 47,
+   "declared": 17,
+   "kinds": {
+    "carry": {
+     "boundaries": 10,
+     "onBlock": 3,
+     "expectedOnBlock": 3.679,
+     "drawsAsGood": 0.797,
+     "continues": 0,
+     "withTransition": 10,
+     "restContinues": 13,
+     "restWithTransition": 36
+    },
+    "surprise": {
+     "boundaries": 5,
+     "onBlock": 1,
+     "expectedOnBlock": 1.871,
+     "drawsAsGood": 0.9245,
+     "continues": 2,
+     "withTransition": 5,
+     "restContinues": 11,
+     "restWithTransition": 41
+    }
+   },
+   "blockStartContinues": 3,
+   "blockStartWithTransition": 17
+  },
+  {
+   "id": "GUM_interview_hill",
+   "sentences": 58,
+   "declared": 23,
+   "kinds": {
+    "carry": {
+     "boundaries": 14,
+     "onBlock": 7,
+     "expectedOnBlock": 5.646,
+     "drawsAsGood": 0.295,
+     "continues": 3,
+     "withTransition": 14,
+     "restContinues": 9,
+     "restWithTransition": 43
+    },
+    "surprise": {
+     "boundaries": 5,
+     "onBlock": 2,
+     "expectedOnBlock": 1.995,
+     "drawsAsGood": 0.677,
+     "continues": 0,
+     "withTransition": 5,
+     "restContinues": 12,
+     "restWithTransition": 52
+    }
+   },
+   "blockStartContinues": 3,
+   "blockStartWithTransition": 23
+  },
+  {
+   "id": "GUM_interview_libertarian",
+   "sentences": 42,
+   "declared": 16,
+   "kinds": {
+    "carry": {
+     "boundaries": 6,
+     "onBlock": 4,
+     "expectedOnBlock": 2.33,
+     "drawsAsGood": 0.1485,
+     "continues": 3,
+     "withTransition": 6,
+     "restContinues": 14,
+     "restWithTransition": 35
+    },
+    "surprise": {
+     "boundaries": 8,
+     "onBlock": 3,
+     "expectedOnBlock": 3.087,
+     "drawsAsGood": 0.677,
+     "continues": 3,
+     "withTransition": 8,
+     "restContinues": 14,
+     "restWithTransition": 33
+    }
+   },
+   "blockStartContinues": 2,
+   "blockStartWithTransition": 16
+  },
+  {
+   "id": "GUM_letter_attorney",
+   "sentences": 46,
+   "declared": 20,
+   "kinds": {
+    "carry": {
+     "boundaries": 12,
+     "onBlock": 3,
+     "expectedOnBlock": 5.3005,
+     "drawsAsGood": 0.9755,
+     "continues": 1,
+     "withTransition": 12,
+     "restContinues": 8,
+     "restWithTransition": 33
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 1,
+     "expectedOnBlock": 0.861,
+     "drawsAsGood": 0.6865,
+     "continues": 2,
+     "withTransition": 2,
+     "restContinues": 7,
+     "restWithTransition": 43
+    }
+   },
+   "blockStartContinues": 4,
+   "blockStartWithTransition": 20
+  },
+  {
+   "id": "GUM_letter_mandela",
+   "sentences": 58,
+   "declared": 16,
+   "kinds": {
+    "carry": {
+     "boundaries": 10,
+     "onBlock": 1,
+     "expectedOnBlock": 2.8055,
+     "drawsAsGood": 0.9785,
+     "continues": 0,
+     "withTransition": 10,
+     "restContinues": 6,
+     "restWithTransition": 47
+    },
+    "surprise": {
+     "boundaries": 4,
+     "onBlock": 3,
+     "expectedOnBlock": 1.1365,
+     "drawsAsGood": 0.065,
+     "continues": 1,
+     "withTransition": 4,
+     "restContinues": 5,
+     "restWithTransition": 53
+    }
+   },
+   "blockStartContinues": 2,
+   "blockStartWithTransition": 16
+  },
+  {
+   "id": "GUM_news_nasa",
+   "sentences": 50,
+   "declared": 21,
+   "kinds": {
+    "carry": {
+     "boundaries": 7,
+     "onBlock": 3,
+     "expectedOnBlock": 3.039,
+     "drawsAsGood": 0.669,
+     "continues": 1,
+     "withTransition": 7,
+     "restContinues": 2,
+     "restWithTransition": 42
+    },
+    "surprise": {
+     "boundaries": 3,
+     "onBlock": 2,
+     "expectedOnBlock": 1.2845,
+     "drawsAsGood": 0.39,
+     "continues": 0,
+     "withTransition": 3,
+     "restContinues": 3,
+     "restWithTransition": 46
+    }
+   },
+   "blockStartContinues": 1,
+   "blockStartWithTransition": 21
+  },
+  {
+   "id": "GUM_news_sensitive",
+   "sentences": 35,
+   "declared": 22,
+   "kinds": {
+    "carry": {
+     "boundaries": 3,
+     "onBlock": 3,
+     "expectedOnBlock": 1.9495,
+     "drawsAsGood": 0.264,
+     "continues": 0,
+     "withTransition": 3,
+     "restContinues": 5,
+     "restWithTransition": 31
+    },
+    "surprise": {
+     "boundaries": 1,
+     "onBlock": 0,
+     "expectedOnBlock": 0.6365,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 1,
+     "restContinues": 5,
+     "restWithTransition": 33
+    }
+   },
+   "blockStartContinues": 4,
+   "blockStartWithTransition": 22
+  },
+  {
+   "id": "GUM_podcast_bezos",
+   "sentences": 38,
+   "declared": 4,
+   "kinds": {
+    "carry": {
+     "boundaries": 7,
+     "onBlock": 1,
+     "expectedOnBlock": 0.7605,
+     "drawsAsGood": 0.592,
+     "continues": 0,
+     "withTransition": 7,
+     "restContinues": 3,
+     "restWithTransition": 30
+    },
+    "surprise": {
+     "boundaries": 1,
+     "onBlock": 0,
+     "expectedOnBlock": 0.1085,
+     "drawsAsGood": 1,
+     "continues": 1,
+     "withTransition": 1,
+     "restContinues": 2,
+     "restWithTransition": 36
+    }
+   },
+   "blockStartContinues": 0,
+   "blockStartWithTransition": 4
+  },
+  {
+   "id": "GUM_podcast_multitasking",
+   "sentences": 39,
+   "declared": 9,
+   "kinds": {
+    "carry": {
+     "boundaries": 6,
+     "onBlock": 0,
+     "expectedOnBlock": 1.425,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 6,
+     "restContinues": 7,
+     "restWithTransition": 32
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 0,
+     "expectedOnBlock": 0.4655,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 7,
+     "restWithTransition": 36
+    }
+   },
+   "blockStartContinues": 1,
+   "blockStartWithTransition": 9
+  },
+  {
+   "id": "GUM_speech_austria",
+   "sentences": 44,
+   "declared": 10,
+   "kinds": {
+    "carry": {
+     "boundaries": 8,
+     "onBlock": 2,
+     "expectedOnBlock": 1.8935,
+     "drawsAsGood": 0.6315,
+     "continues": 0,
+     "withTransition": 8,
+     "restContinues": 3,
+     "restWithTransition": 35
+    },
+    "surprise": {
+     "boundaries": 4,
+     "onBlock": 1,
+     "expectedOnBlock": 0.9315,
+     "drawsAsGood": 0.6715,
+     "continues": 1,
+     "withTransition": 4,
+     "restContinues": 2,
+     "restWithTransition": 39
+    }
+   },
+   "blockStartContinues": 1,
+   "blockStartWithTransition": 10
+  },
+  {
+   "id": "GUM_speech_newzealand",
+   "sentences": 33,
+   "declared": 8,
+   "kinds": {
+    "carry": {
+     "boundaries": 4,
+     "onBlock": 3,
+     "expectedOnBlock": 1.0115,
+     "drawsAsGood": 0.038,
+     "continues": 0,
+     "withTransition": 4,
+     "restContinues": 6,
+     "restWithTransition": 28
+    },
+    "surprise": {
+     "boundaries": 4,
+     "onBlock": 0,
+     "expectedOnBlock": 1.0125,
+     "drawsAsGood": 1,
+     "continues": 1,
+     "withTransition": 4,
+     "restContinues": 5,
+     "restWithTransition": 28
+    }
+   },
+   "blockStartContinues": 0,
+   "blockStartWithTransition": 8
+  },
+  {
+   "id": "GUM_textbook_chemistry",
+   "sentences": 55,
+   "declared": 23,
+   "kinds": {
+    "carry": {
+     "boundaries": 6,
+     "onBlock": 3,
+     "expectedOnBlock": 2.58,
+     "drawsAsGood": 0.517,
+     "continues": 0,
+     "withTransition": 6,
+     "restContinues": 1,
+     "restWithTransition": 48
+    },
+    "surprise": {
+     "boundaries": 6,
+     "onBlock": 2,
+     "expectedOnBlock": 2.5115,
+     "drawsAsGood": 0.813,
+     "continues": 0,
+     "withTransition": 6,
+     "restContinues": 1,
+     "restWithTransition": 48
+    }
+   },
+   "blockStartContinues": 0,
+   "blockStartWithTransition": 23
+  },
+  {
+   "id": "GUM_textbook_union",
+   "sentences": 57,
+   "declared": 18,
+   "kinds": {
+    "carry": {
+     "boundaries": 6,
+     "onBlock": 1,
+     "expectedOnBlock": 1.9275,
+     "drawsAsGood": 0.9065,
+     "continues": 1,
+     "withTransition": 6,
+     "restContinues": 7,
+     "restWithTransition": 50
+    },
+    "surprise": {
+     "boundaries": 3,
+     "onBlock": 0,
+     "expectedOnBlock": 0.9745,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 3,
+     "restContinues": 8,
+     "restWithTransition": 53
+    }
+   },
+   "blockStartContinues": 1,
+   "blockStartWithTransition": 18
+  },
+  {
+   "id": "GUM_vlog_london",
+   "sentences": 21,
+   "declared": 0,
+   "kinds": {
+    "carry": {
+     "boundaries": 2,
+     "onBlock": 0,
+     "expectedOnBlock": 0,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 4,
+     "restWithTransition": 18
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 0,
+     "expectedOnBlock": 0,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 4,
+     "restWithTransition": 18
+    }
+   },
+   "blockStartContinues": 0,
+   "blockStartWithTransition": 0
+  },
+  {
+   "id": "GUM_vlog_studying",
+   "sentences": 43,
+   "declared": 0,
+   "kinds": {
+    "carry": {
+     "boundaries": 2,
+     "onBlock": 0,
+     "expectedOnBlock": 0,
+     "drawsAsGood": 1,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 22,
+     "restWithTransition": 40
+    },
+    "surprise": {
+     "boundaries": 5,
+     "onBlock": 0,
+     "expectedOnBlock": 0,
+     "drawsAsGood": 1,
+     "continues": 1,
+     "withTransition": 5,
+     "restContinues": 21,
+     "restWithTransition": 37
+    }
+   },
+   "blockStartContinues": 0,
+   "blockStartWithTransition": 0
+  },
+  {
+   "id": "GUM_voyage_oakland",
+   "sentences": 37,
+   "declared": 8,
+   "kinds": {
+    "carry": {
+     "boundaries": 7,
+     "onBlock": 1,
+     "expectedOnBlock": 1.549,
+     "drawsAsGood": 0.8635,
+     "continues": 3,
+     "withTransition": 7,
+     "restContinues": 14,
+     "restWithTransition": 29
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 0,
+     "expectedOnBlock": 0.428,
+     "drawsAsGood": 1,
+     "continues": 2,
+     "withTransition": 2,
+     "restContinues": 15,
+     "restWithTransition": 34
+    }
+   },
+   "blockStartContinues": 2,
+   "blockStartWithTransition": 8
+  },
+  {
+   "id": "GUM_voyage_vavau",
+   "sentences": 38,
+   "declared": 13,
+   "kinds": {
+    "carry": {
+     "boundaries": 12,
+     "onBlock": 4,
+     "expectedOnBlock": 4.2135,
+     "drawsAsGood": 0.6975,
+     "continues": 3,
+     "withTransition": 12,
+     "restContinues": 4,
+     "restWithTransition": 25
+    },
+    "surprise": {
+     "boundaries": 4,
+     "onBlock": 2,
+     "expectedOnBlock": 1.4145,
+     "drawsAsGood": 0.447,
+     "continues": 1,
+     "withTransition": 4,
+     "restContinues": 6,
+     "restWithTransition": 33
+    }
+   },
+   "blockStartContinues": 0,
+   "blockStartWithTransition": 13
+  },
+  {
+   "id": "GUM_whow_cactus",
+   "sentences": 43,
+   "declared": 26,
+   "kinds": {
+    "carry": {
+     "boundaries": 6,
+     "onBlock": 5,
+     "expectedOnBlock": 3.7005,
+     "drawsAsGood": 0.225,
+     "continues": 1,
+     "withTransition": 6,
+     "restContinues": 6,
+     "restWithTransition": 36
+    },
+    "surprise": {
+     "boundaries": 2,
+     "onBlock": 1,
+     "expectedOnBlock": 1.216,
+     "drawsAsGood": 0.861,
+     "continues": 0,
+     "withTransition": 2,
+     "restContinues": 7,
+     "restWithTransition": 40
+    }
+   },
+   "blockStartContinues": 3,
+   "blockStartWithTransition": 26
+  },
+  {
+   "id": "GUM_whow_mice",
+   "sentences": 65,
+   "declared": 25,
+   "kinds": {
+    "carry": {
+     "boundaries": 12,
+     "onBlock": 3,
+     "expectedOnBlock": 4.6865,
+     "drawsAsGood": 0.9195,
+     "continues": 3,
+     "withTransition": 12,
+     "restContinues": 13,
+     "restWithTransition": 52
+    },
+    "surprise": {
+     "boundaries": 4,
+     "onBlock": 1,
+     "expectedOnBlock": 1.545,
+     "drawsAsGood": 0.863,
+     "continues": 1,
+     "withTransition": 4,
+     "restContinues": 15,
+     "restWithTransition": 60
+    }
+   },
+   "blockStartContinues": 4,
+   "blockStartWithTransition": 25
+  }
+ ],
+ "pooled": {
+  "carry": {
+   "boundaries": 249,
+   "precisionOnBlocks": 0.40562248995983935,
+   "randomPrecision": 0.3892670682730924,
+   "recallOfBlocks": 0.1894934333958724,
+   "liftPerDocument": {
+    "documents": 30,
+    "mean": 0.06024165103415103,
+    "lo": -0.014695812289562286,
+    "hi": 0.14405036976911972
+   },
+   "continuesAtEpisodeStart": 0.1285140562248996,
+   "continuesElsewhere": 0.22953586497890296,
+   "continuesDifferencePerDocument": {
+    "documents": 30,
+    "mean": -0.1065647487114644,
+    "lo": -0.16445954676611926,
+    "hi": -0.05152635560897202
+   }
+  },
+  "surprise": {
+   "boundaries": 115,
+   "precisionOnBlocks": 0.34782608695652173,
+   "randomPrecision": 0.3572608695652174,
+   "recallOfBlocks": 0.075046904315197,
+   "liftPerDocument": {
+    "documents": 30,
+    "mean": -0.030902436868686874,
+    "lo": -0.11760388888888888,
+    "hi": 0.05443597222222222
+   },
+   "continuesAtEpisodeStart": 0.24347826086956523,
+   "continuesElsewhere": 0.2092494313874147,
+   "continuesDifferencePerDocument": {
+    "documents": 30,
+    "mean": 0.032387968409742854,
+    "lo": -0.08837082282887021,
+    "hi": 0.1657397754968681
+   }
+  }
+ }
+}

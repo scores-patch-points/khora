@@ -1,0 +1,6 @@
+mentions in chains of 2+ (what the scorer counts): 4729
+named                    871 18.4%
+third_person_pronoun     772 16.3%
+speaker_addressee        965 20.4%
+nominal                 1809 38.3%
+other                    312 6.6%

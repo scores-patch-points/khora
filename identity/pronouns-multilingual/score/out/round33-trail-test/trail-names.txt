@@ -1,0 +1,10 @@
+== trail-names: head match, singletons ignored
+muc
+Recall: 10.87  Precision: 64.27  F1: 18.59
+bcub
+Recall: 7.12  Precision: 59.87  F1: 12.72
+ceafe
+Recall: 10.09  Precision: 46.99  F1: 16.61
+CoNLL score: 15.97
+== singletons INCLUDED
+CoNLL score: 18.14

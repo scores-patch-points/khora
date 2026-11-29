@@ -18,7 +18,7 @@ export function parseCorefUD(file) {
 function finish(s) {
   if (!s.text) s.text = s.tokens.map((t) => t.form).join(" "); let p = 0; const seen = new Map();
   for (const t of s.tokens) { const surf = t.mwt ? t.mwt.form : t.form; const key = t.mwt ? t.mwt.from + ":" + t.mwt.form : null; if (key && seen.has(key)) { [t.start, t.end] = seen.get(key); continue; } const i = s.text.indexOf(surf, p); if (i >= 0) { t.start = i; t.end = i + surf.length; p = t.end; } else { t.start = p; t.end = p; } if (key) seen.set(key, [t.start, t.end]); }
-  const open = [], ms = []; const re = /\((e\d+)([^()]*)(\))?|(e\d+)\)/g;
+  const open = [], ms = []; const re = /\(([^-()]+)([^()]*)(\))?|([^-()|]+)\)/g;   // regex-ok: the CoNLL-U Entity column, a file format. An entity id is whatever stands before the first hyphen (CorefUD e12, udapi d1.12, UD GUM 12): 2026-11-28, was e\d+ only
   s.ents.forEach((ev, t) => { let m; re.lastIndex = 0; while ((m = re.exec(ev))) { if (m[1] !== undefined) { if (m[3]) ms.push({ ent: m[1], start: t, end: t }); else open.push({ ent: m[1], start: t }); } else { for (let i = open.length - 1; i >= 0; i--) if (open[i].ent === m[4]) { ms.push({ ent: m[4], start: open[i].start, end: t }); open.splice(i, 1); break; } } } });
   s.mentions = ms.sort((a, b) => a.start - b.start || b.end - a.end).map((m) => { const toks = s.tokens.slice(m.start, m.end + 1), ids = new Set(toks.map((x) => x.id)), head = toks.find((x) => !ids.has(x.head)) ?? toks.at(-1); return { ...m, c0: toks[0].start, c1: toks.at(-1).end, goldHead: { upos: head.upos, feats: head.feats, form: head.form } }; });
   delete s.ents;
