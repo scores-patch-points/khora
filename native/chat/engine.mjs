@@ -589,7 +589,10 @@ async function answer(q, { upTo = null, limit = 12, polarity = false, neg = fals
   out.matching = "the question's participants in the same roles (agent and patient swap across voices)";
   for (const { f, viaSynonym } of kept) {
     const sameRole = Q.filled.filter((w) => f.roles.some((g) => FM(w, g) && roleOk(w, g, f))).length;
-    const fillers = gapSet ? f.roles.filter((g) => gapSet.has(g.label) || (g.contested ?? []).some((c) => gapSet.has(c))) : [];
+    // AN ANSWER NEVER REPEATS WHAT THE QUESTION ALREADY NAMES (non-English only, 2026-11-29): a parser that tags the question word as the subject ("Was gab Maria Peter?", German) makes the agent the asked role, and the
+    // frame's agent is then "Maria", a participant the question itself holds. That was answered WRONG; with the guard it is a typed gap (no filler left). English keeps its own path unchanged.
+    const asked = gapSet ? f.roles.filter((g) => gapSet.has(g.label) || (g.contested ?? []).some((c) => gapSet.has(c))) : [];
+    const fillers = lang === "eng" ? asked : asked.filter((g) => !Q.filled.some((w) => fillerMatches(w, g)));
     const pronounOnly = fillers.length > 0 && fillers.every((g) => g.pron);
     const used = new Set(fillers.map((g) => g.node));
     const hit = { order: f.order, kriya: f.kriya, viaSynonym, voice: f.voice, sameRole, chapter: f.span ? chapterAt(f.span[0]) : null, sentence: clip(f.span), address: address(f.span), at: f.span?.[0] ?? null,

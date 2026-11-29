@@ -41,3 +41,9 @@ test("the thread hands a message the gate places in French to its French fold; E
   assert.match((await th.turn("Who gave Jonathan a book?")).text, /Mina/, "English is answered from the English fold, untouched by the French one");
   assert.equal((await th.turn("Привет, как дела?")).gap, "codec_not_vendored");
 });
+
+test("an answer never repeats what the question names: the German object question that was answered wrong is now a typed gap, and the subject questions still answer", T, async () => {
+  const th = await makeLangThread({ lang: "deu" }); await th.say("Maria gab Peter ein Buch. Peter las das Buch.");
+  const r = await th.ask("Was gab Maria Peter?"); assert.equal(r.type, "unread"); assert.equal(r.gap, "no_answer");   // the parser tags "Was" as the subject and fuses "Maria Peter"; before the guard this answered "Maria"
+  assert.equal((await th.ask("Wer gab Peter ein Buch?")).text, "Maria"); assert.equal((await th.ask("Wer las das Buch?")).text, "Peter");
+});
