@@ -75,10 +75,10 @@ test("Pattern languages: a bare case is the vibhakti; a governed case is not; ag
   assert.equal(by(san, "bāṇena").karaka, "karaṇa"); assert.equal(by(san, "bāṇena").karakaVia, "case:Ins");
   assert.equal(by(san, "tīkṣṇam").panini, "viśeṣaṇa"); assert.equal(by(san, "tīkṣṇam").karaka, null);
   assert.equal(by(san, "rākṣasam").karaka, "karman");
-  // German "mit dem Messer": Dat is governed by the preposition; with no German marker table the role is a typed gap, never Dat -> recipient
-  const deu = karakaRows([R(1, "schnitt", "schneiden", "VERB", 0, "root"), R(2, "mit", "mit", "ADP", 4, "case"), R(3, "dem", "der", "DET", 4, "det", "Case=Dat"), R(4, "Messer", "Messer", "NOUN", 1, "obl", "Case=Dat")], { stem: "deu" });
-  assert.equal(by(deu, "Messer").panini, "kāraka"); assert.equal(by(deu, "Messer").karakaVia, "no_marker_table:deu");
-  assert.equal(markerTableFor("deu"), null);
+  // French "avec le couteau": Dat is governed by the preposition; with no French marker table the role is a typed gap, never Dat -> recipient
+  const fra = karakaRows([R(1, "coupa", "couper", "VERB", 0, "root"), R(2, "avec", "avec", "ADP", 4, "case"), R(3, "le", "le", "DET", 4, "det", "Case=Dat"), R(4, "couteau", "couteau", "NOUN", 1, "obl", "Case=Dat")], { stem: "fra" });
+  assert.equal(by(fra, "Messer" in {} ? "Messer" : "couteau").panini, "kāraka"); assert.equal(by(fra, "couteau").karakaVia, "no_marker_table:fra");
+  assert.equal(markerTableFor("fra"), null);
 });
 
 test("100% labelled: coverage counts every row, and reports specific vs generic participants beside it", () => {
