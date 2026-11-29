@@ -36,6 +36,19 @@ if (IS_NODE) {
   }
 }
 
+// janus's link-gate (Structure link entries: karaka, identity, binding). The owner rule: khora computes these transiently for its own
+// read but does NOT write them; janus owns the entries. Loaded the same resilient way as pharos's lib (a sibling beside khora); absent
+// janus is a silent skip for this read (the pre-existing pattern when P itself is absent above), never a crash and never khora writing
+// Structure. (Stage 1: khora hands computed values to janus's weaver; the computation moves once khora's pipeline reads janus's entries back.)
+let JANUS_LINKS = null;
+if (IS_NODE) {
+  for (const p of [N.path.join(ROOT, "..", "janus"), N.path.join(ROOT, "janus"), N.path.join(N.os.homedir(), "Documents", "janus")].map((x) => N.path.resolve(x))) {
+    const f = N.path.join(p, "native", "organs", "link-gate.mjs");
+    if (!N.fs.existsSync(f)) continue;
+    try { JANUS_LINKS = await import(N.url.pathToFileURL(f).href); break; } catch { /* absent or unloadable janus: skip the link weaves for this read */ }
+  }
+}
+
 // where the log and the chatter go: PHAROS / PHAROS_CHATTER when set; under `node --test` a temp directory (tests never write to the real ~/.pharos); otherwise pharos' own default.
 const dirs = () => { const test = !!process.env.NODE_TEST_CONTEXT; return { pharosDir: process.env.PHAROS ? undefined : test ? N.path.join(N.os.tmpdir(), "khora-test-pharos") : undefined, chatterDir: process.env.PHAROS_CHATTER ? undefined : test ? N.path.join(N.os.tmpdir(), "khora-test-chatter") : undefined }; };
 let verdict = null;
@@ -96,19 +109,20 @@ export function recordAct({ door, text, stem, parse = null, used, body = {}, all
 export function weaveReferents({ text, referents, edges = [] }) {
   if (!IS_NODE || process.env.KHORA_NO_PHAROS_GATE === "1" || !P || !referents?.length) return 0;
   const { pharosDir } = dirs(); const h = P.open("khora", { dir: pharosDir, writer: "khora" });
-  for (const [kind, cell] of [["referent", "INS·Figure"], ["identity", "SYN·Pattern"]]) if (!P.entries(h).some((e) => e.kind === "kind" && e.addr === `kind:${kind}`)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${kind}`, body: { name: kind, cell } });
+  for (const [kind, cell] of [["referent", "INS·Figure"]]) if (!P.entries(h).some((e) => e.kind === "kind" && e.addr === `kind:${kind}`)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${kind}`, body: { name: kind, cell } });
   const doc = N.crypto.createHash("sha256").update(String(text ?? "")).digest("hex").slice(0, 16);
   // every name; a description only when the text returns to it (a one-off "a chair" is a mention, not yet a referent worth a line)
   const kept = referents.filter((b) => b.kind !== "nominal" || b.mentions > 1);
-  // ONE bulk write (pharos weaveMany, the path for a giver that writes many unrelated entries): one entry at a time took minutes
+  // ONE bulk write per read (pharos weaveMany, the path for a giver that writes many unrelated entries): one entry at a time took minutes.
   const batch = [];
   for (const b of kept) batch.push({ cell: "INS·Figure", kind: "referent", addr: `${doc}:${b.ref}`, body: {
     kind: b.kind ?? "name", head: b.head ?? null, forms: (b.forms ?? []).slice(0, 24), mentions: b.mentions ?? 0, contested: b.contested ?? 0, first: b.first ?? null, last: b.last ?? null,
     proformForms: b.proformForms ?? [], pronouns: (b.pronouns ?? []).slice(0, 12), proform: b.proform ? { cls: b.proform.cls, contested: !!b.proform.contested, p: b.proform.p ?? null } : null, source: "reading-in-order.mjs (rows)" } });
-  // identity edges (never merges): the kinds a perspective may collapse; same-head (the same description again past the horizon) stays in the read
-  for (const e of edges) if (e.type !== "same-head") batch.push({ cell: "SYN·Pattern", kind: "identity", addr: `${doc}:${e.a}~${e.b}:${e.type}`, body: { a: `${doc}:${e.a}`, b: `${doc}:${e.b}`, type: e.type, n: e.n ?? 1, first: e.first ?? null } });
+  // identity edges are janus's (Structure, SYN·Pattern — never merges): khora hands the edges to janus's link-gate, which declares + weaves them as janus.
+  let nLinks = 0;
+  if (JANUS_LINKS) { try { nLinks = JANUS_LINKS.weaveIdentityLinks({ P, pharosDir, log: "khora", doc, edges }); } catch { /* janus failing on this read is a gap, never a crash */ } }
   if (typeof P.weaveMany === "function") P.weaveMany(h, batch); else for (const x of batch) P.weave(h, x);
-  return batch.length;
+  return batch.length + nLinks;
 }
 
 // WRITES-TO-PHAROS + FULL-CAPACITY at the moment of acting: write ONE entry for this read into pharos (what was read by content hash, never the text; the capacities; the competency tier) and refuse when a capacity was left out.
@@ -133,9 +147,9 @@ export function recordRead(w, text, { door, allowDegraded = false } = {}) {
 }
 
 // THE FULL READ, WOVEN AS ENTRIES (the parse, not the summary). The fold and the surfaces read THIS off the pharos;
-// they do not call the reader. Khora writes its own entries: beings (INS·Figure), kāraka edges (SYN·Pattern),
-// pronoun bindings (CON·Figure), the gender prior (DEF·Figure), and the speaker/addressee beings — each addressed,
-// each the read's own claim, none special to the fold.
+// they do not call the reader. Khora writes its own entries: beings (INS·Figure), the gender prior (DEF·Figure), and the speaker/addressee beings — each addressed,
+// each the read's own claim, none special to the fold. The Structure link entries — kāraka edges (SYN·Pattern), pronoun bindings (CON·Figure), identity edges
+// (SYN·Pattern) — are janus's writer (the owner rule): khora computes them transiently for its own read and hands the values to janus's link-gate.
 const WOVEN_GLOBAL = new Set();
 export function weaveFullRead(w, text, { door, pharosDir } = {}) {
   if (!IS_NODE || process.env.KHORA_NO_PHAROS_GATE === "1" || !P) return;
@@ -144,7 +158,7 @@ export function weaveFullRead(w, text, { door, pharosDir } = {}) {
   // entry by entry grew with the log (measured: 2 documents in 10 minutes on a growing shard). The entries are the same; their `seen` is empty (unchained).
   const batch = [];
   const doc = N.crypto.createHash("sha256").update(String(text ?? "")).digest("hex").slice(0, 16);   // the read's text, as weaveReferents addresses it
-  const KINDS = [["being", "INS·Figure"], ["karaka", "SYN·Pattern"], ["binding", "CON·Figure"], ["gender", "DEF·Figure"], ["proform", "DEF·Figure"], ["part_of", "SYN·Pattern"]];
+  const KINDS = [["being", "INS·Figure"], ["gender", "DEF·Figure"], ["proform", "DEF·Figure"], ["part_of", "SYN·Pattern"]];
   const missing = typeof P.missingKinds === "function" ? new Set(P.missingKinds(h, KINDS.map(([k]) => k))) : null;   // the schema by a raw scan, not the whole view per kind
   for (const [kind, cell] of KINDS) {
     if (missing ? missing.has(kind) : !P.entries(h).some((e) => e.kind === "kind" && e.addr === `kind:${kind}`)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${kind}`, body: { name: kind, cell } });
@@ -192,9 +206,14 @@ export function weaveFullRead(w, text, { door, pharosDir } = {}) {
       if (hd?.lemma) { const argRef = refAt.get((p.offset ?? 0) + (row.start ?? 0)) ?? (row.lemma ?? row.form); const k = `${hd.lemma}|${role}|${argRef}`; if (!edges.has(k)) edges.set(k, { head: hd.lemma, role, arg: argRef }); }
     }
   }
-  for (const [, e] of edges) batch.push({ cell: "SYN·Pattern", kind: "karaka", addr: `edge:${e.head}:${e.role}:${e.arg}`, body: e });
-  // pronoun bindings: the identity edges, with their agreement label
-  for (const b of [...(w.pronounsPresence ?? []), ...(w.pronounsGuess ?? [])]) batch.push({ cell: "CON·Figure", kind: "binding", addr: `bind:${doc}:${b.at?.[0] ?? ""}`, body: { pronoun: b.pronoun, ref: b.ref, agreement: b.agreement ?? {}, at: b.at ?? null } });
+  // pronoun bindings: janus's (Structure, CON·Figure) — handed to janus's link-gate below, not woven by khora.
+  const bindings = [...(w.pronounsPresence ?? []), ...(w.pronounsGuess ?? [])];
+  // Structure link entries (karaka, binding) are janus's writer: khora computed them transiently above for its own read and hands the
+  // values to janus's link-gate, which declares + weaves them as janus (same cell/kind/addr/body khora wove, only the writer changes).
+  if (JANUS_LINKS) {
+    try { JANUS_LINKS.weaveKarakaEdges({ P, pharosDir, log: "khora", doc, edges: [...edges.values()] }); } catch { /* janus failing on this read is a gap, never a crash */ }
+    try { JANUS_LINKS.weaveBindings({ P, pharosDir, log: "khora", doc, bindings }); } catch { /* janus failing on this read is a gap, never a crash */ }
+  }
   // weave() wrote an identical entry once (a re-weave of the same content is a no-op); the bulk path keeps that: an entry repeated within this read
   // (a confident binding is also in the guesses; a gender the chain gives twice) is written once. Measured on 8 documents: the same 6,120 distinct entries.
   // Across reads, weave() also wrote an address-global entry once (a gender, a proform, a part_of or a kāraka edge is keyed by its ref or edge, not by

@@ -23,10 +23,8 @@ export function weaveBeing(h, c) {
   return weave(h, { cell: "INS·Figure", kind: "being", addr: `being:${c.lemma}`, body: { surface: c.surface } });
 }
 
-/** weaveRead(h, triple, key) -> SYN·Pattern (the relation) + SIG·Figure (its sign). */
+/** weaveRead(h, triple, key) -> SIG·Figure (its sign). The karaka relation itself is janus's (Structure): khora does not write it here. */
 export function weaveRead(h, triple, key) {
-  const roles = Object.fromEntries(Object.entries(triple).filter(([k]) => k !== "surface"));
-  weave(h, { cell: "SYN·Pattern", kind: "karaka", addr: `karaka:${key}`, body: roles });
   weave(h, { cell: "SIG·Figure", kind: "sign", addr: `sign:${key}`, body: { neg: !!triple.neg } });
 }
 
