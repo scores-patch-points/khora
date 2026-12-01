@@ -10,7 +10,7 @@ You are in one repo of the **nexus** (`scores-patch-points`): an interconnected 
   - `native/the-fold/read-process.mjs readToWeft`
 - Gate (run it before you finish): `npm test`
 - Siblings: `pharos`, `janus`
-- Research rules and what is established: https://raw.githubusercontent.com/scores-patch-points/penelope/main/BRIEF.md.
+- What has been tried and what is established: https://github.com/scores-patch-points/archive/blob/main/INDEX.md (private; or `gh api repos/scores-patch-points/archive/contents/INDEX.md -H "Accept: application/vnd.github.raw"`). Read it before you design an experiment; put finished or abandoned experiment work there.
 
 Rules in every repo of the nexus:
 1. Respect the boundary. If a repo's "Doesn't include" names your thing, it belongs in another holon: put it in the smallest holon whose boundary includes it.
