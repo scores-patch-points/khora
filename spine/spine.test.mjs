@@ -58,3 +58,16 @@ test("the spine runs NUL -> SIG -> INS in order (Perceive as Existence)", async 
   }
   assert.ok(all.flat().every((r) => r.panini), "every row of every sentence is labelled");
 });
+
+test("INS·Figure admission: participants by role, unwritten subjects by the verb; no capital read", async () => {
+  const { beingsOf } = await import("./beings.mjs");
+  const rows = [
+    { id: 1, form: "ἀνέβη", upos: "VERB", feats: "Mood=Ind|Number=Sing|Person=3|VerbForm=Fin", head: 0, deprel: "root" },
+    { id: 2, form: "εἰς", upos: "ADP", feats: "_", head: 4, deprel: "case" },
+    { id: 3, form: "τὸ", upos: "DET", feats: "_", head: 4, deprel: "det" },
+    { id: 4, form: "ὄρος", upos: "NOUN", feats: "Case=Acc|Number=Sing", head: 1, deprel: "obl" },
+    { id: 5, form: "πάλιν", upos: "ADV", feats: "_", head: 1, deprel: "advmod" },
+  ];
+  const { mentions } = beingsOf([{ order: 0, rows }]);
+  assert.deepEqual(mentions.map((m) => [m.id, m.kind]), [[1, "unwritten"], [4, "written"]]);
+});
