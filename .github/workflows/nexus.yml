@@ -25,6 +25,9 @@ jobs:
       - name: check out the sibling Zenodotus beside this repo (the gate needs it)
         run: |
           git clone --depth 1 https://github.com/scores-patch-points/Zenodotus.git "$GITHUB_WORKSPACE/../Zenodotus"
+      - name: check out the sibling Panini beside this repo (the gate needs it)
+        run: |
+          git clone --depth 1 https://github.com/scores-patch-points/Panini.git "$GITHUB_WORKSPACE/../Panini"
       - name: gate (npm test)
         run: |
           npm test
