@@ -1,10 +1,10 @@
 {
   "name": "eoreader7",
   "version": "1.0.0",
-  "description": "The perceiver: NUL/SIG/INS operators over the Zenodotus codecs. Thin by design.",
+  "description": "The perceiver: NUL/SIG/INS operators over whatever codec it is handed. Thin by design; stands alone.",
   "main": "spine/ins.mjs",
   "scripts": {
-    "test": "node --test spine/spine.test.mjs",
+    "test": "node --test spine/spine.test.mjs spine/admit.test.mjs",
     "test:code": "node --test native/the-fold/code-loop.test.mjs native/the-fold/void-loop.test.mjs native/the-fold/void-spec-falsify.test.mjs native/the-fold/tool-call-physics.test.mjs native/the-fold/direct-bridge.test.mjs",
     "sync": "node scripts/sync.mjs",
     "sync:check": "node scripts/sync.mjs --check",
