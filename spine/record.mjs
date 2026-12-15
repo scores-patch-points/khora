@@ -6,10 +6,11 @@
 // With a habit (admit.mjs) each mention also says `takes`: whether khora's own rule admits it.
 // A later run that no longer admits a mention appends standing "withdrawn" resting on the entry it supersedes; a changed parse supersedes the sentence
 // and the mentions seen in it. The newest entry of an address (by its own time) is the current one; everything before stays.
-// No writer but khora writes here. Where the log is: opts.dir or KHORA_READING_LOG. Where pharos is: PHAROS_REPO or the sibling ../pharos. Either
-// missing is a refusal that says so, never a silent run off the record.
+// No writer but khora writes here. Where the log is: opts.dir or KHORA_READING_LOG. The log library is handed in: opts.pharos (the library itself), else
+// PHAROS_LIB (its module) or PHAROS_REPO (its checkout), with no default. Either missing is a refusal that says so, never a silent run off the record.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { NotGiven } from "./needs.mjs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -18,12 +19,17 @@ export const WRITER = "khora";
 export const KINDS = Object.freeze({ "khora.sentence": "INS·Ground", "khora.mention": "INS·Figure", "khora.admission_run": "INS·Pattern" });
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 
-export async function openReadingLog({ dir = process.env.KHORA_READING_LOG, pharosRepo = process.env.PHAROS_REPO ?? path.join(HERE, "..", "..", "pharos") } = {}) {
-  if (!dir) throw new Error("no reading log: set KHORA_READING_LOG (a read is not run off the record)");
+async function logLibrary(pharosRepo) {
   // PHAROS_LIB names another door into the same log, with the same calls (pharos lib/scoped.mjs reads it through an index)
-  const lib = process.env.PHAROS_LIB ? fileURLToPath(new URL(process.env.PHAROS_LIB, pathToFileURL(`${process.cwd()}/`))) : path.join(pharosRepo, "lib", "pharos.mjs");
-  if (!existsSync(lib)) throw new Error(`pharos not found at ${lib}: clone scores-patch-points/pharos beside khora or set PHAROS_REPO`);
-  const P = await import(pathToFileURL(lib).href);
+  const lib = process.env.PHAROS_LIB ? fileURLToPath(new URL(process.env.PHAROS_LIB, pathToFileURL(`${process.cwd()}/`))) : pharosRepo ? path.join(pharosRepo, "lib", "pharos.mjs") : null;
+  if (!lib) throw new NotGiven("the log library", "pass pharos, or set PHAROS_LIB (its module) or PHAROS_REPO (its checkout)");
+  if (!existsSync(lib)) throw new Error(`the log library is not at ${lib}: check PHAROS_LIB or PHAROS_REPO`);
+  return import(pathToFileURL(lib).href);
+}
+
+export async function openReadingLog({ dir = process.env.KHORA_READING_LOG, pharosRepo = process.env.PHAROS_REPO, pharos = null } = {}) {
+  if (!dir) throw new Error("no reading log: set KHORA_READING_LOG (a read is not run off the record)");
+  const P = pharos ?? await logLibrary(pharosRepo);
   const h = P.open("reading", { dir, writer: WRITER });
   for (const [name, cell] of Object.entries(KINDS)) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   return { P, h };

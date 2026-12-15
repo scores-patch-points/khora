@@ -3,10 +3,10 @@
 //   NUL·Ground  hold    keep the original text exactly as given, addressed by hash
 //   NUL·Figure  script  mark the characters and the writing system they belong to
 //   NUL·Pattern language attribute the language and dialect, or a typed gap (never English by default)
-// Pure orchestration over khora's own organs (native/); no reader, no model, no pharos write. The language gate is
-// reading.js::readerFor (the canonical door); this module names it as NUL so the spine reads as the cube.
+// Pure orchestration; no reader, no model, no pharos write. The language gate is the codec's readerFor, handed in by the caller
+// (needs.mjs); this module names it as NUL so the spine reads as the cube.
 import { createHash } from "node:crypto";
-import { readerFor } from "../../Zenodotus/native/reading.js";
+import { organ } from "./needs.mjs";
 
 /** hold(text) -> { text, sha } — NUL·Ground. The original, kept exactly as given; everything after points back to it. */
 export function hold(text) {
@@ -14,9 +14,9 @@ export function hold(text) {
   return { text: t, sha: createHash("sha256").update(t).digest("hex").slice(0, 16) };
 }
 
-/** place(text) -> { language, gap, evidence } — NUL·Figure + NUL·Pattern. The script is read off the evidence the gate
+/** place(text, organs) -> { language, gap, evidence } — NUL·Figure + NUL·Pattern. The script is read off the evidence the gate
  *  reports (script vs detector); the language is attributed or gapped (no_language, no_codec), never guessed. */
-export async function place(text) {
-  const r = await readerFor(String(text ?? ""), {});
+export async function place(text, organs) {
+  const r = await organ(organs, "readerFor")(String(text ?? ""), {});
   return { language: r.language ?? null, gap: r.gap ?? null, evidence: r.evidence ?? r.gap?.evidence ?? null };
 }

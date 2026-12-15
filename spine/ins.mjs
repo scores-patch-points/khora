@@ -3,33 +3,26 @@
 //   INS·Ground  signs    instantiate the read: parse rows as signs (UD rows + karaka labels), each row addressed
 //   INS·Figure  meaning  instantiate each sentence's meaning: who-did-what (referents found from rows)
 //   INS·Pattern record   compose the reading (rows + referents + coverage), test it (every row labelled), no pharos write
-// Pure orchestration over khora's own organs; the priors come from KHORA_PRIORS_DIR or the native/priors door, a missing
-// model is a typed gap (no_parser_prior). Persistence (weave) stays in the gate (native/the-fold/pharos-gate.mjs), not the spine.
+// Pure orchestration over the codec's organs, handed in by the caller (needs.mjs). The priors folder is handed in too
+// (priorsDir, or KHORA_PRIORS_DIR: no default); a model that is not there is a typed gap (no_parser_prior). No log write.
 import path from "node:path";
 import fs from "node:fs";
-import { fileURLToPath } from "node:url";
-import { analyse, loadModel } from "../../Zenodotus/native/adapters/text/english-parser.js";
-import { karakaRows } from "../../Zenodotus/native/adapters/text/karaka-total.mjs";
-import { referentsInOrder } from "../../Zenodotus/native/adapters/text/referents-in-order.mjs";
+import { organ } from "./needs.mjs";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PRIORS_HOME = process.env.KHORA_PRIORS_DIR ?? path.join(HERE, "..", "..", "janus", "priors");
-const modelPath = (name) => path.join(PRIORS_HOME, name);
-const haveModel = (name) => { try { return fs.existsSync(modelPath(name)); } catch { return false; } };
-
-/** parseOf(forms, language) -> { rows } | { gap } — INS·Ground. Rows as signs: UD parse + karaka label on every row. */
-export async function parseOf(forms, language = "eng") {
+/** parseOf(forms, language, organs, { priorsDir }) -> { rows } | { gap } — INS·Ground. Rows as signs: UD parse + karaka label on every row. */
+export async function parseOf(forms, language = "eng", organs, { priorsDir = process.env.KHORA_PRIORS_DIR } = {}) {
   const modelFile = language === "eng" ? "parser-eng-ewt.json" : null;
-  if (!modelFile || !haveModel(modelFile)) return { gap: { gap: "no_parser_prior", language, tried: modelFile ? [modelPath(modelFile)] : [] } };
-  const model = loadModel(JSON.parse(fs.readFileSync(modelPath(modelFile), "utf8")));
-  const rows = analyse(model, forms.map(String));
-  const labeled = karakaRows(rows, { stem: language });
+  const at = modelFile && priorsDir ? path.join(priorsDir, modelFile) : null;
+  if (!at || !fs.existsSync(at)) return { gap: { gap: "no_parser_prior", language, tried: at ? [at] : [], ...(modelFile && !priorsDir ? { detail: "no priors folder given: pass priorsDir or set KHORA_PRIORS_DIR" } : {}) } };
+  const model = organ(organs, "loadModel")(JSON.parse(fs.readFileSync(at, "utf8")));
+  const rows = organ(organs, "analyse")(model, forms.map(String));
+  const labeled = organ(organs, "karakaRows")(rows, { stem: language });
   return { rows: labeled };
 }
 
-/** meaningOf(labeledRows, order = 0) -> { referents, ... } — INS·Figure. Who-did-what: beings found from rows. */
-export function meaningOf(labeledRows, order = 0) {
-  return referentsInOrder([{ order, rows: labeledRows ?? [] }]);
+/** meaningOf(labeledRows, order, organs) -> { referents, ... } — INS·Figure. Who-did-what: beings found from rows. */
+export function meaningOf(labeledRows, order = 0, organs) {
+  return organ(organs, "referentsInOrder")([{ order, rows: labeledRows ?? [] }]);
 }
 
 /** recordOf(labeledRows, referents) -> { rows, referents, coverage, gaps } — INS·Pattern. The reading composed and

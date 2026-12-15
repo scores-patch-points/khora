@@ -20,11 +20,12 @@ export function rowsFromEot(record) {
   return [...nodes.map((n) => row(n, arc.get(n.key)?.from ?? null, arc.get(n.key)?.rel ?? "dep")), ...markers.map((m) => row(m, m.attachedTo, m.rel))].sort((a, b) => a.id - b.id);
 }
 
-/** perceive({ dir, text, source, language, read, codec, admitter }) → { observation, doc, sentences, admitted, gaps }
+/** perceive({ dir, text, source, language, read, codec, admitter, pharos }) → { observation, doc, sentences, admitted, gaps }
+ *    pharos               the log library, when the caller hands it in (else record.mjs takes it from the environment)
  *    read(text, language) → the canonical read, { eot, gaps }        codec  the name and hash of the parser that read used
  *    admitter             admit.mjs::admitterFor's answer */
-export async function perceive({ dir, text, source, language, read, codec, admitter }) {
-  const log = await openReadingLog({ dir }), { P, h } = log;
+export async function perceive({ dir, text, source, language, read, codec, admitter, pharos }) {
+  const log = await openReadingLog({ dir, pharos }), { P, h } = log;
   for (const [name, cell] of [["held_text", "NUL·Ground"], ["observation", "INS·Figure"]]) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   const n = P.count ? P.count(h) : P.entries(h).length, bytes = Buffer.from(text, "utf8");
   const held = P.weave(h, { cell: "NUL·Ground", kind: "held_text", addr: `held:${n}`, body: { source, blob: P.putBlob(h, bytes), bytes: bytes.length } });
