@@ -1,4 +1,4 @@
-# Khora (formerly EOReader 7)
+# Khōra (formerly EOReader 7)
 
 The perceiver and the ground-producer. [KHORA.md](KHORA.md) is the re-claim —
 the triad (khora → penelope → the surfaces), the discipline, what was stripped.
