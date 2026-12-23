@@ -1,13 +1,15 @@
 # Khōra (formerly EOReader 7)
 
-The perceiver and the ground-producer. [KHORA.md](KHORA.md) is the re-claim —
-the triad (khora → penelope → the surfaces), the discipline, what was stripped.
-This README tracks what got built and measured: the machine, never the self.
+The perceiver and the ground-producer.
 
-Runtime restoration and its remaining named gaps are recorded in
-[native/docs/RESTORATION-2026-10-03.md](native/docs/RESTORATION-2026-10-03.md).
-The native parity, organs, Heimdall, root acceptance and coding-loop suites
-are all CI gates; the root `npm test` alone is not the complete check.
+## No wrong door
+Every repo of the Fold is a door into the whole: there is **no wrong door**. Whichever one you land in, these two answers are the same. The map: https://github.com/scores-patch-points/scores-patch-points.
+- **To read a text:** there is one reader, Pāṇini: `readDocument` in `reader/reading.js` of [Panini](https://github.com/scores-patch-points/Panini). It turns a text into EOT, with kāraka roles and referents. It refuses to read unless the hyperlexicon answers: get the hyperlexicon running, never switch it off. No other repo owns a reader, and any other way of reading you find is old.
+- **To install and start everything:** install Elinor, from [scores-patch-points/elinor](https://github.com/scores-patch-points/elinor) (private: ask for access), and follow its README. Do not put the parts together by hand. The parts stand alone, write to one shared log, Pharos, and do not call each other; an Elinor instance joins them.
+
+**Here** is Khōra, which perceives: `spine/perceive.mjs` is handed one read and writes what was held, observed and admitted to the log. It holds no reader.
+
+> **What follows is history.** It describes eoreader7, before khora was cut down to `spine/` on 2026-11-29. The `native/`, `cli/`, `proxy.mjs`, `install.sh` and `integrations/` it names are not in this repo. What khora is now: `spine/`, `pharos-member.mjs` and [CLAUDE.md](CLAUDE.md).
 
 ## Byte addressing — the physics system (2026-09-21)
 
@@ -53,41 +55,9 @@ import { createRecursiveReader } from "./kernel.js";
 
 The native implementation lives in `native/kernel/`. It has no implementation dependency on EOReader 6.1.
 
-## Installing the whole machine
+## Installing
 
-From a fresh shell, one line:
-
-```bash
-curl -fsSL https://bit.ly/install-eoreader7 | bash
-```
-
-The same installer also answers as `https://bit.ly/install-the-fold` — two
-short links, one install script, same result.
-
-It clones the repo, checks the local model harness (installing Ollama if no
-local model runner is present), pulls a few small models so the proxy has a
-mouth, links `er7-proxy` onto PATH, starts the proxy on `:11436`, and wires
-every opencode config it can find to the `fold:` provider. Overrides: `ER7_DIR`
-(where to clone), `ER7_MODELS` (space-separated model tags to pull),
-`ER7_PROXY_PORT`, `ER7_UPSTREAM`. `./install.sh --no-link --no-config
---no-models` skips the corresponding steps.
-
-### Claude Code
-
-eoreader7 also installs into Claude Code as a plugin, `eo-reason`. It adds
-three things: every Claude Code event goes onto an eoreader7 ledger, a turn
-can't end until `cli/reason.mjs` has checked its reasoning, and a `reason`
-skill. The installer above adds it when `claude` is on PATH. On its own:
-
-```bash
-claude plugin marketplace add clovenbradshaw-ctrl/eoreader7 --sparse .claude-plugin claude-code
-claude plugin install eo-reason@eoreader7
-```
-
-The plugin carries no eoreader7 logic. It forwards every Claude Code hook
-event to the proxy (`POST /v1/hooks/claude-code`, below), and eoreader7
-decides what each one does, so the plugin evolves with the engine. See
-`claude-code/README.md`.
+Do not use the one-line eoreader7 installer that was printed here: it installs an archived repo with an old reader. Install Elinor instead (see **No wrong door**). To work on khora alone: `npm test`.
 
 ## Connecting to eoreader7
 
