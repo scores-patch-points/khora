@@ -21,11 +21,12 @@ export function rowsFromEot(record) {
   return [...nodes.map((n) => row(n, arc.get(n.key)?.from ?? null, arc.get(n.key)?.rel ?? "dep")), ...markers.map((m) => row(m, m.attachedTo, m.rel))].sort((a, b) => a.id - b.id);
 }
 
-/** perceive({ dir, text, source, language, read, codec, admitter, pharos }) → { observation, doc, sentences, admitted, gaps }
+/** perceive({ dir, text, source, language, read, codec, admitter, pharos, act }) → { observation, doc, sentences, admitted, gaps }
+ *    act                  what the saying does, when whoever took it in can tell: "statement" (the default), "question", "request". Janus asserts only a statement
  *    pharos               the log library, when the caller hands it in (else record.mjs takes it from the environment)
  *    read(text, language) → the canonical read, { eot, gaps }        codec  the name and hash of the parser that read used
  *    admitter             admit.mjs::admitterFor's answer */
-export async function perceive({ dir, text, source, language, read, codec, admitter, pharos }) {
+export async function perceive({ dir, text, source, language, read, codec, admitter, pharos, act = "statement" }) {
   if (typeof source !== "string" || !source.trim()) throw new TypeError("perceive: who said it is needed (source); a text from nobody is not taken in");
   const log = await openReadingLog({ dir, pharos }), { P, h } = log;
   for (const [name, cell] of [["held_text", "NUL·Ground"], ["observation", "INS·Figure"], ["reading_failed", "NUL·Figure"]]) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
@@ -38,7 +39,7 @@ export async function perceive({ dir, text, source, language, read, codec, admit
   if (sentences.length) P.scope?.(docOf(sentences)); // a door that reads by document is told which, now that the read has named it
   const out = sentences.length ? admitter.admit(sentences) : { mentions: [], gaps: [{ gap: "no_eot" }] };
   const dep = sentences.length ? depositAdmission(log, { sentences, parser: codec, mentions: out.mentions, gaps: out.gaps, source, habit: admitter.habit }) : { doc: null, admitted: 0 };
-  const observation = P.weave(h, { cell: "INS·Figure", kind: "observation", addr: `obs:${n}`, of: [held.id], body: { source, act: "statement", held: held.id, doc: dep.doc, reader: codec, language, records, gaps } });
+  const observation = P.weave(h, { cell: "INS·Figure", kind: "observation", addr: `obs:${n}`, of: [held.id], body: { source, act, held: held.id, doc: dep.doc, reader: codec, language, records, gaps } });
   return { observation: observation.id, doc: dep.doc, sentences: sentences.length, admitted: dep.admitted, gaps: [...gaps, ...out.gaps].map((g) => g.gap) };
   } catch (e) {
     P.weave(h, { cell: "NUL·Figure", kind: "reading_failed", addr: `failed:${n}`, of: [held.id], body: { source, reader: codec ?? null, language: language ?? null, gap: "reading_failed", why: String(e?.message ?? e).slice(0, 400) } });
