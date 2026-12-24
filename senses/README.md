@@ -1,0 +1,24 @@
+# senses: what khora meets that is not words
+
+Owner, 2026-12-24: music work goes to Khôra, and "she is sensory experience only". These are her senses for music. Each turns bytes into
+what was sensed and stops there. Working out what follows from what was heard is Janus's; judging it is Penelope's. The door that writes
+to the log is `spine/hear.mjs`.
+
+| sense | file | what it gives | came from |
+|---|---|---|---|
+| a written-down score of notes (Standard MIDI) | `midi/midi.js` | each note as the file states it: its number, when it starts, how long, with an address | Zenodotus `native/adapters/midi/midi.js` (same bytes as eoreader7 2026-09) |
+| sound | `audio/wav.js`, `resample.js`, `reduce.js`, `material.js` | samples; loudness and movement by moment (`material.js` needs the system ffmpeg) | Zenodotus `native/adapters/audio/` |
+| sound, more finely | `audio/reading.js` with `fft.js`, `window.js`, `chroma.js`, `timbre.js`, `moments.js` | a vector per moment. `chroma.js` folds pitch into twelve classes, which is a received convention | the same |
+| overtones | `audio/overtones.js` | whether energy sits at whole multiples of the strongest peak, against a null; how much two pitches' heard partials coincide | the same |
+| written music (ABC 2.1, MusicXML; LilyPond is recognised, not read) | `notation/music_abc.js` | notes, rests, bars as written, with typed gaps. Needs its two tables handed in (`KHORA_PRIORS_DIR`) | khora history, branch `claude-code-gate-and-apprentice` (0f53bf51); it was on no main |
+
+Not sensing, kept beside a sense because its test needs it, and the owner may want it elsewhere:
+- `midi.js::writeMidi`, `noteName`, `noteNumber`: writing a file and naming notes. The round-trip test pins the reader by the writer.
+- `audio/overtones.js::overtoneOverlap`: a nearness between two pitches worked out from the heard profile.
+- `notation/measure/`: the instrument that scored the notation reader (the polyglot card, R0 to R5) and the builder of its tables. Its corpus is not on this machine (`MUSIC_ABC_DIR`), so seven of its tests skip.
+
+Fixture: `fixtures/midi/wtk1-prelude1.mid`, public domain (see `SOURCES.md` there). The Goldberg Aria named in `SOURCES.md` is share-alike and was not brought.
+
+Known gaps: `spine/hear.mjs` calls only `reduce` for sound (tones in sound are not sensed through the door yet); the patterns in
+`notation/music_abc.js` are on a file format, not language, and are not yet marked `regex-ok`; nothing on the shared log calls `hear` yet
+(no member answers a "music arrived" entry, because no part writes one).
