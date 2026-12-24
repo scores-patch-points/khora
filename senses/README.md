@@ -10,6 +10,7 @@ to the log is `spine/hear.mjs`.
 | sound | `audio/wav.js`, `resample.js`, `reduce.js`, `material.js` | samples; loudness and movement by moment (`material.js` needs the system ffmpeg) | Zenodotus `native/adapters/audio/` |
 | sound, more finely | `audio/reading.js` with `fft.js`, `window.js`, `chroma.js`, `timbre.js`, `moments.js` | a vector per moment. `chroma.js` folds pitch into twelve classes, which is a received convention | the same |
 | overtones | `audio/overtones.js` | whether energy sits at whole multiples of the strongest peak, against a null; how much two pitches' heard partials coincide | the same |
+| sound, with no notes at all | `ear/ear.py`, `ear/raw.py` (Python with numpy; decodes with the system ffmpeg) | nameless stretches, cut where the sound is better told as two sounds than one, each compared only with what came before (louder, higher, brighter, rougher, longer; heard already, and where). Pitch stays a continuous number | `~/nexus/sound-door` (2026-12-23, local repo, copied; that folder is left as it is) |
 | written music (ABC 2.1, MusicXML; LilyPond is recognised, not read) | `notation/music_abc.js` | notes, rests, bars as written, with typed gaps. Needs its two tables handed in (`KHORA_PRIORS_DIR`) | khora history, branch `claude-code-gate-and-apprentice` (0f53bf51); it was on no main |
 
 Not sensing, kept beside a sense because its test needs it, and the owner may want it elsewhere:
@@ -19,6 +20,6 @@ Not sensing, kept beside a sense because its test needs it, and the owner may wa
 
 Fixture: `fixtures/midi/wtk1-prelude1.mid`, public domain (see `SOURCES.md` there). The Goldberg Aria named in `SOURCES.md` is share-alike and was not brought.
 
-Known gaps: `spine/hear.mjs` calls only `reduce` for sound (tones in sound are not sensed through the door yet); the patterns in
+Known gaps: `spine/hear.mjs` calls only `reduce` for sound (tones in sound are not sensed through the door yet, and `ear/ear.py` is not called by it: it has no test here, only a run on a made sound); the patterns in
 `notation/music_abc.js` are on a file format, not language, and are not yet marked `regex-ok`; nothing on the shared log calls `hear` yet
 (no member answers a "music arrived" entry, because no part writes one).
