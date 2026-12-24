@@ -1,5 +1,6 @@
 // khora/spine/perceive.mjs — ONE FRONT DOOR: plain text is read ONCE by the canonical reader, into EOT, and everything khora writes comes off that read.
 //   held_text    (NUL·Ground)  the exact bytes, kept before anything is read
+//   reading_failed (NUL·Figure) the reader stopped on this text, and what it said: a crash is not an empty reading. The failure still goes to the caller
 //   observation  (INS·Figure)  who said it, and the EOT records of the one read
 //   khora.sentence / khora.mention / khora.admission_run  (record.mjs) over rows rebuilt FROM THOSE RECORDS, never from a second parse
 // A word's lemma, part of speech, features, head and relation are taken from the record's meaning layer. Its position and written form come from the
@@ -25,10 +26,12 @@ export function rowsFromEot(record) {
  *    read(text, language) → the canonical read, { eot, gaps }        codec  the name and hash of the parser that read used
  *    admitter             admit.mjs::admitterFor's answer */
 export async function perceive({ dir, text, source, language, read, codec, admitter, pharos }) {
+  if (typeof source !== "string" || !source.trim()) throw new TypeError("perceive: who said it is needed (source); a text from nobody is not taken in");
   const log = await openReadingLog({ dir, pharos }), { P, h } = log;
-  for (const [name, cell] of [["held_text", "NUL·Ground"], ["observation", "INS·Figure"]]) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
+  for (const [name, cell] of [["held_text", "NUL·Ground"], ["observation", "INS·Figure"], ["reading_failed", "NUL·Figure"]]) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   const n = P.count ? P.count(h) : P.entries(h).length, bytes = Buffer.from(text, "utf8");
   const held = P.weave(h, { cell: "NUL·Ground", kind: "held_text", addr: `held:${n}`, body: { source, blob: P.putBlob(h, bytes), bytes: bytes.length } });
+  try {
   const w = await read(text, language);
   const records = (w.eot ?? []).map((r) => ({ ...r, source })), gaps = [...(w.gaps ?? [])];
   const sentences = records.map((r, order) => ({ order, text: r.surface.text, rows: rowsFromEot(r) }));
@@ -37,4 +40,8 @@ export async function perceive({ dir, text, source, language, read, codec, admit
   const dep = sentences.length ? depositAdmission(log, { sentences, parser: codec, mentions: out.mentions, gaps: out.gaps, source, habit: admitter.habit }) : { doc: null, admitted: 0 };
   const observation = P.weave(h, { cell: "INS·Figure", kind: "observation", addr: `obs:${n}`, of: [held.id], body: { source, act: "statement", held: held.id, doc: dep.doc, reader: codec, language, records, gaps } });
   return { observation: observation.id, doc: dep.doc, sentences: sentences.length, admitted: dep.admitted, gaps: [...gaps, ...out.gaps].map((g) => g.gap) };
+  } catch (e) {
+    P.weave(h, { cell: "NUL·Figure", kind: "reading_failed", addr: `failed:${n}`, of: [held.id], body: { source, reader: codec ?? null, language: language ?? null, gap: "reading_failed", why: String(e?.message ?? e).slice(0, 400) } });
+    throw e;
+  }
 }

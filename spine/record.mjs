@@ -35,10 +35,10 @@ export async function openReadingLog({ dir = process.env.KHORA_READING_LOG, phar
   return { P, h };
 }
 
-/** the newest entry of each address among these kinds, by its own time (bulk entries are unchained: the log's order is not the clock's) */
+/** the newest standing entry of each address among these kinds (what was taken back is not leaned on: it is read again), by its own time (bulk entries are unchained: the log's order is not the clock's) */
 export function newest(P, h, kinds) {
-  const want = new Set(kinds), m = new Map();
-  for (const e of P.entries(h)) if (want.has(e.kind) && !(m.get(e.addr)?.at > e.at)) m.set(e.addr, e);
+  const want = new Set(kinds), m = new Map(), all = P.entries(h), gone = P.takenBack(all);
+  for (const e of all) if (want.has(e.kind) && !gone.has(e.id) && !(m.get(e.addr)?.at > e.at)) m.set(e.addr, e);
   return m;
 }
 
