@@ -1,3 +1,4 @@
+// regex-ok (every pattern in this file): they act on a music file format (ABC 2.1 fields, bar lines and note letters; MusicXML tags; LilyPond tokens) and on file paths, never on language (nexus rule 8).
 // eval/notation-competence/music_abc-io.mjs — corpus access for the music card. Reads the manifest the prep scripts wrote and
 // turns a manifest entry into text (an .mxl is a zip: container.xml names the score). Pure node, no dependencies. Nothing here
 // knows a prior, a rung or the adapter; it is data plumbing shared by the prior builder and the instrument.

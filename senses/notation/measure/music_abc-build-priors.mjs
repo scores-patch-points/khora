@@ -1,3 +1,4 @@
+// regex-ok (every pattern in this file): they act on a music file format (ABC 2.1 fields, bar lines and note letters; MusicXML tags; LilyPond tokens) and on file paths, never on language (nexus rule 8).
 // eval/notation-competence/music_abc-build-priors.mjs — builds the two RECEIVED priors of the music adapter.
 //
 //   priors/notation-music_abc-standard.json   tables from named standards; NO TRAIN counts (every table names its giver)

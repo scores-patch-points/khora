@@ -1,3 +1,4 @@
+// regex-ok (every pattern in this file): they act on a music file format (ABC 2.1 fields, bar lines and note letters; MusicXML tags; LilyPond tokens) and on file paths, never on language (nexus rule 8).
 // notation-music_abc: the MUSIC adapter (adapters/notation/music_abc.js) and its INSTRUMENT (eval/notation-competence/music_abc.mjs) are
 // regression-guarded here on TOY fixtures whose answer is known by construction: a perfect reader scores 1, a deranged control scores low,
 // a lookahead cheat is caught by the causality licence, a control that ties or beats the real arm marks the INSTRUMENT BROKEN (pass=false; review fix A10),
