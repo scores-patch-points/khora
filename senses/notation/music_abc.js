@@ -1,3 +1,4 @@
+// regex-ok (every pattern in this file): they act on a music file format (ABC 2.1 fields, bar lines and note letters; MusicXML tags; LilyPond tokens) and on file paths, never on language (nexus rule 8).
 // adapters/notation/music_abc.js — the MUSIC adapter: ABC 2.1, MusicXML 4.x and LilyPond text read into beings and relations.
 //
 //   notation text → [ear: lexemes with a class] → [read: ONE forward pass] → beings (notes, rests, measures, lines) + relations

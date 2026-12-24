@@ -34,7 +34,7 @@ const PITCH_CLASS = Object.freeze(["c", "c#", "d", "d#", "e", "f", "f#", "g", "g
 export const noteName = (n) => `${PITCH_CLASS[((n % 12) + 12) % 12]}${Math.floor(n / 12) - 1}`;
 /** The inverse projection, for a caller writing events named this way. */
 export function noteNumber(name) {
-  const m = String(name).toLowerCase().match(/^([a-g]#?)(-?\d+)$/);
+  const m = String(name).toLowerCase().match(/^([a-g]#?)(-?\d+)$/); // regex-ok: a note's written id (letter, sharp, octave number), not language
   if (!m) return null;
   const pc = PITCH_CLASS.indexOf(m[1]);
   return pc < 0 ? null : (Number(m[2]) + 1) * 12 + pc;
