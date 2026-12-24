@@ -541,3 +541,7 @@ same mistake — extend #76 instead.
 Full report, architecture diagram, and the complete pipeline inventory:
 [clovenbradshaw-ctrl/reading-training](https://github.com/clovenbradshaw-ctrl/reading-training)
 (private).
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](LICENSE): free for personal use, research, teaching, charities and public bodies; not for commercial use.
