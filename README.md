@@ -9,6 +9,11 @@ Runtime restoration and its remaining named gaps are recorded in
 The native parity, organs, Heimdall, root acceptance and coding-loop suites
 are all CI gates; the root `npm test` alone is not the complete check.
 
+## Talking with Elinor
+There is one way: `node chat.mjs` in an installed Elinor ([scores-patch-points/elinor](https://github.com/scores-patch-points/elinor)). No repo holds Elinor: she is the instance that joins the parts, and she is the hub of every capacity. Every saying goes through Khōra, Janus and Penelope by that instance's one Pharos log. A chat page found anywhere else (the-fold, foldchat, holodeck, Tekne's story page run by itself) is not her.
+
+Here, Khōra perceives each saying and writes it to the log with what it does (`act`: statement, question or request); Janus asserts only a statement.
+
 ## Byte addressing — the physics system (2026-09-21)
 
 A thing is found by its **byte address** in the field, never by a pattern
