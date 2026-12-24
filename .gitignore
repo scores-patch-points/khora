@@ -43,3 +43,4 @@ native/eval/**
 
 # the cube domain rule: the recorded out-of-domain writes are a tracked file, not a log
 !/domain-baseline.jsonl
+__pycache__/
