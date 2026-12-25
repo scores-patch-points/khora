@@ -89,6 +89,26 @@ test("INS·Figure admission: participants by role, unwritten subjects by the ver
   assert.deepEqual(mentions.map((m) => [m.id, m.kind]), [[1, "unwritten"], [4, "written"]]);
 });
 
+test("INS·Figure admission: a helper verb's subject is its predicate's; no second, unwritten one", async () => {
+  const { beingsOf } = await import("./beings.mjs");
+  // planted rows, as a UD codec gives them: a copula and an auxiliary hang under the predicate, and so does the subject
+  const said = [
+    { id: 1, form: "aa", upos: "PRON", feats: "Number=Sing|Person=3", head: 3, deprel: "nsubj" },
+    { id: 2, form: "bb", upos: "AUX", feats: "Number=Sing|Person=3|VerbForm=Fin", head: 3, deprel: "cop" },
+    { id: 3, form: "cc", upos: "ADJ", feats: "_", head: 0, deprel: "root" },
+  ];
+  assert.deepEqual(beingsOf([{ order: 0, rows: said }]).mentions.map((m) => [m.id, m.kind]), [[1, "written"]]);
+  const helped = [
+    { id: 1, form: "aa", upos: "NOUN", feats: "Number=Sing", head: 3, deprel: "nsubj:pass" },
+    { id: 2, form: "bb", upos: "AUX", feats: "Number=Sing|Person=3|VerbForm=Fin", head: 3, deprel: "aux:pass" },
+    { id: 3, form: "cc", upos: "VERB", feats: "VerbForm=Part", head: 0, deprel: "root" },
+  ];
+  assert.deepEqual(beingsOf([{ order: 0, rows: helped }]).mentions.map((m) => [m.id, m.kind]), [[1, "written"]]);
+  // with no subject written anywhere the helper still carries one, once
+  const unsaid = said.slice(1);
+  assert.deepEqual(beingsOf([{ order: 0, rows: unsaid }]).mentions.map((m) => [m.id, m.kind]), [[2, "unwritten"]]);
+});
+
 const CODEC = process.env.KHORA_CODEC;
 test("over a real codec: NUL -> SIG -> INS, roles read, every row labelled", { skip: !CODEC && "no real codec given (KHORA_CODEC, a module exporting the organs of spine/needs.mjs)" }, async () => {
   const organs = await import(pathToFileURL(path.resolve(CODEC)).href);
