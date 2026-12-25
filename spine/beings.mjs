@@ -4,7 +4,9 @@
 //   (a) a word stands in a participant relation of a predicate (subject, object, indirect object, oblique, nominal dependent,
 //       apposition, the one addressed): the word heads that participant, whatever its word class says;
 //   (b) a finite verb carries a person of its own and no word in the sentence stands as its subject: the participant is there
-//       unwritten, carried by the verb (its person and number are the verb's).
+//       unwritten, carried by the verb (its person and number are the verb's). A helper verb (an auxiliary or a copula) hangs under
+//       the predicate it helps, and the subject hangs there too: its subject is looked for among the predicate's dependents as well,
+//       so "it is heavy" has one participant and "is heavy" alone carries an unwritten one.
 // Nothing here reads a capital letter, a spelling, a word list or a language's name. What it reads is the rows the language's
 // codec gave (UD: upos, feats, head, deprel): the codec is the language habit (Panini / the codec home); this is khora's ability.
 // It admits; it does not link. Which mentions are one being is janus's work, and the belief that they are is Penelope's.
@@ -20,7 +22,7 @@ export const NEVER_A_PARTICIPANT = Object.freeze(["ADP", "ADV", "AUX", "CCONJ", 
 
 const base = (d) => String(d ?? "").split(":")[0];
 const featsOf = (f) => { const o = {}; if (!f || f === "_") return o; if (typeof f === "object") return { ...f }; for (const kv of String(f).split("|")) { const [k, v] = kv.split("="); if (k) o[k] = v; } return o; };
-const ROLE = new Set(PARTICIPANT_RELATIONS), NEVER = new Set(NEVER_A_PARTICIPANT), SUBJECT = new Set(["nsubj", "csubj"]);
+const ROLE = new Set(PARTICIPANT_RELATIONS), NEVER = new Set(NEVER_A_PARTICIPANT), SUBJECT = new Set(["nsubj", "csubj"]), HELPER = new Set(["aux", "cop"]);
 
 /**
  * beingsOf(sentences) → { mentions, gaps }
@@ -40,7 +42,8 @@ export function beingsOf(sentences) {
       const rel = base(r.deprel), F = featsOf(r.feats);
       if (ROLE.has(rel) && !NEVER.has(r.upos) && !(r.upos === "VERB" && F.VerbForm === "Fin"))
         mentions.push({ order: s.order, id: r.id, kind: "written", relation: r.deprel, person: F.Person ?? null, number: F.Number ?? null, gender: F.Gender ?? null, form: r.form });
-      if (F.VerbForm === "Fin" && F.Person && !(kids.get(r.id) ?? []).some((k) => SUBJECT.has(base(k.deprel))))
+      const subjectUnder = (id) => (kids.get(id) ?? []).some((k) => SUBJECT.has(base(k.deprel)));
+      if (F.VerbForm === "Fin" && F.Person && !subjectUnder(r.id) && !(HELPER.has(rel) && subjectUnder(r.head)))
         mentions.push({ order: s.order, id: r.id, kind: "unwritten", relation: F.Voice === "Pass" ? "nsubj:pass" : "nsubj", person: F.Person, number: F.Number ?? null, gender: null, form: r.form });
     }
   }
