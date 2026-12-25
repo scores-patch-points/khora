@@ -21,17 +21,19 @@ export function rowsFromEot(record) {
   return [...nodes.map((n) => row(n, arc.get(n.key)?.from ?? null, arc.get(n.key)?.rel ?? "dep")), ...markers.map((m) => row(m, m.attachedTo, m.rel))].sort((a, b) => a.id - b.id);
 }
 
-/** perceive({ dir, text, source, language, read, codec, admitter, pharos, act }) → { observation, doc, sentences, admitted, gaps }
+/** perceive({ dir, text, source, language, read, codec, admitter, pharos, act, from }) → { observation, doc, sentences, admitted, gaps }
  *    act                  what the saying does, when whoever took it in can tell: "statement" (the default), "question", "request". Janus asserts only a statement
+ *    from                 the ids of the log entries this text came from (a read the reader put on the log): the text held rests on them, so whoever reads the log can
+ *                         go from her record back to the read it was made of
  *    pharos               the log library, when the caller hands it in (else record.mjs takes it from the environment)
  *    read(text, language) → the canonical read, { eot, gaps }        codec  the name and hash of the parser that read used
  *    admitter             admit.mjs::admitterFor's answer */
-export async function perceive({ dir, text, source, language, read, codec, admitter, pharos, act = "statement" }) {
+export async function perceive({ dir, text, source, language, read, codec, admitter, pharos, act = "statement", from = null }) {
   if (typeof source !== "string" || !source.trim()) throw new TypeError("perceive: who said it is needed (source); a text from nobody is not taken in");
   const log = await openReadingLog({ dir, pharos }), { P, h } = log;
   for (const [name, cell] of [["held_text", "NUL·Ground"], ["observation", "INS·Figure"], ["reading_failed", "NUL·Figure"]]) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   const n = P.count ? P.count(h) : P.entries(h).length, bytes = Buffer.from(text, "utf8");
-  const held = P.weave(h, { cell: "NUL·Ground", kind: "held_text", addr: `held:${n}`, body: { source, blob: P.putBlob(h, bytes), bytes: bytes.length } });
+  const held = P.weave(h, { cell: "NUL·Ground", kind: "held_text", addr: `held:${n}`, body: { source, blob: P.putBlob(h, bytes), bytes: bytes.length }, ...(from?.length ? { of: [...from] } : {}) });
   try {
   const w = await read(text, language);
   const records = (w.eot ?? []).map((r) => ({ ...r, source })), gaps = [...(w.gaps ?? [])];
