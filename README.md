@@ -14,6 +14,13 @@ There is one way: `node chat.mjs` in an installed Elinor ([scores-patch-points/e
 
 Here, Khōra perceives each saying and writes it to the log with what it does (`act`: statement, question or request); Janus asserts only a statement.
 
+## Hearing
+Khōra holds no reader of words: the codec is handed in to `perceive`. For music she has senses of her own (`senses/`: a score of notes, written music, sound), and one way in, `hear` in `spine/hear.mjs`.
+
+What she hears is written to the Pharos log of the instance she belongs to, as its member `khora`, and nowhere else. `hear` takes no log folder. It finds the log from `PHAROS`, which an install's start sets to that install's one log; with no instance log it refuses and writes nothing. `within` may name a folder inside that log, never one outside it.
+
+Two entries are written. `held_sound` says who brought the piece, its `sha256` and size, and where its bytes are: handed in as bytes, they are a blob in her own file of that log; handed in as a file, they stay where their owner keeps them and the entry holds the address. `heard` rests on it and holds only what was sensed: how many tones, which came again, the steps between them, how long each sounded, what it came to rest on. No note, key, scale, mode, chord or metre is named: that is not sensing. What follows from it is Janus's work, and judging it is Penelope's.
+
 ## Byte addressing — the physics system (2026-09-21)
 
 A thing is found by its **byte address** in the field, never by a pattern

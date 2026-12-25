@@ -5,6 +5,7 @@
   "pattern": [],
   "out": [],
   "door": "spine/perceive.mjs#perceive",
+  "hears": "spine/hear.mjs#hear",
   "needs": [],
   "rules": "cb3522964cc3f4cd7fa72dea3e1a76a2f843d66eb8ae8ee7a874c3dd8bbfd949",
   "capacities": [

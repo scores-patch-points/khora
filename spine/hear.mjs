@@ -1,5 +1,6 @@
-// khora/spine/hear.mjs — THE DOOR FOR WHAT IS NOT WORDS: a piece of music (a written-down score of notes, or sound) is sensed ONCE, and only what was
-// sensed goes on the log.
+// khora/spine/hear.mjs — HEARING, khora's second declared way of sensing (the first is perceive.mjs, for words). A piece of music (a written-down score of
+// notes, or sound) is sensed ONCE, and only what was sensed is written: to the Pharos log of the instance she belongs to, and nowhere else
+// (owner, 2026-12-24: "Khora can hear but it writes what she hears to an instance's pharos").
 //   held_sound      (NUL·Ground)  the exact bytes, kept before anything is sensed
 //   hearing_failed  (NUL·Figure)  the sense refused these bytes (not a file of that kind, a prior not handed in), and what it said: a refusal is not silence
 //   heard           (INS·Figure)  who brought it, which sense met it, the events as that sense gave them (a blob), and plain sums over them
@@ -8,8 +9,15 @@
 // written here: a note's name, a key, a scale, a mode, a chord, a metre, a kind, an expectation, a liking. Working out what follows from what was heard is
 // Janus's; judging it is Penelope's; both read these entries from the log.
 // The senses are khora's own (senses/): nothing of another repo is reached for. A notation's tables are a prior and are handed in (KHORA_PRIORS_DIR).
-// Where the log is and the log library: as record.mjs (dir or KHORA_READING_LOG; pharos handed in, else PHAROS_LIB / PHAROS_REPO; no default).
-import { openReadingLog } from "./record.mjs";
+// Where the log is: PHAROS, the instance's own (record.mjs::instanceLogDir); no folder argument, no place of her own, a refusal without it. She writes as
+// "khora" through pharos's weave. The log library is the instance's, handed in or named by PHAROS_LIB / PHAROS_REPO.
+// Where the bytes are: handed in as bytes, a blob in her own file of that log, addressed by hash; handed in as a file, left where their owner keeps them,
+// and the entry holds the address and the sha256.
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
+import { openReadingLog, instanceLogDir } from "./record.mjs";
 import { parseMidi } from "../senses/midi/midi.js";
 import { sniffWav, decodeWav } from "../senses/audio/wav.js";
 import { monoSum } from "../senses/audio/resample.js";
@@ -94,17 +102,28 @@ export function senseFor(bytes) {
   return null;
 }
 
-/** hear({ dir, bytes, source, sense, pharos, priors }) → { heard, held, sense, events, sensed, gaps }
- *    bytes    the file as it is            source  who brought it (a thing from nobody is not taken in)
+/** hear({ bytes | file, source, sense, within, pharos, priors }) → { heard, held, sense, events, sensed, gaps }
+ *  WHERE IT IS WRITTEN: the Pharos log of the instance khora belongs to (PHAROS; record.mjs::instanceLogDir), as the writer "khora", through pharos's own
+ *  weave. There is no folder argument: a caller cannot point her at another log, and with no instance log she refuses before anything is written.
+ *    bytes    the file as it is: held in the instance's own store (a blob in her log file), and the entry holds its address
+ *    file     instead of bytes, a path: the bytes STAY in their owner's storage, and the entry holds where they are and their sha256 (for anything large)
+ *    source   who brought it (a thing from nobody is not taken in)
  *    sense    "midi" | "wav" | "notation"; left out, the file's first bytes say (a notation is text and must be named)
+ *    within   a folder inside the instance's log (an install keeps a talk in one); it may not lead out of it
+ *    pharos   the instance's log library, already loaded (else PHAROS_LIB / PHAROS_REPO)
  *    priors   for "notation": the tables, already loaded (else KHORA_PRIORS_DIR) */
-export async function hear({ dir, bytes, source, sense = null, pharos = null, priors = null } = {}) {
+export async function hear({ bytes = null, file = null, source, sense = null, within = null, pharos = null, priors = null, ...other } = {}) {
+  if ("dir" in other) throw new TypeError("hear: a log folder cannot be handed in. What khora hears is written to her instance's Pharos (PHAROS); name a folder inside it with `within`");
   if (typeof source !== "string" || !source.trim()) throw new TypeError("hear: who brought it is needed (source); a sound from nobody is not taken in");
+  if (file != null) { if (bytes != null) throw new TypeError("hear: bytes or a file, not both"); bytes = new Uint8Array(fs.readFileSync(file)); }
   if (!(bytes instanceof Uint8Array) || !bytes.length) throw new TypeError("hear: the bytes are needed");
+  const dir = instanceLogDir(within);
   const { P, h } = await openReadingLog({ dir, pharos });
   for (const [name, cell] of Object.entries(KINDS)) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   const n = P.count ? P.count(h) : P.entries(h).length;
-  const held = P.weave(h, { cell: "NUL·Ground", kind: "held_sound", addr: `held:${n}`, body: { source, blob: P.putBlob(h, Buffer.from(bytes)), bytes: bytes.length } });
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const kept = file != null ? { at: pathToFileURL(path.resolve(file)).href } : { blob: P.putBlob(h, Buffer.from(bytes)) };
+  const held = P.weave(h, { cell: "NUL·Ground", kind: "held_sound", addr: `held:${n}`, body: { source, ...kept, sha256, bytes: bytes.length } });
   const fail = (type, why) => { P.weave(h, { cell: "NUL·Figure", kind: "hearing_failed", addr: `failed:${n}`, of: [held.id], body: { source, sense: which ?? null, gap: type, why: String(why).slice(0, 400) } }); };
   const which = sense ?? senseFor(bytes);
   if (!which || !SENSE[which]) { fail("no_sense", `no sense of khora's meets these bytes (it has: ${SENSES.join(", ")})`); return { heard: null, held: held.id, sense: null, events: 0, sensed: null, gaps: ["no_sense"] }; }
