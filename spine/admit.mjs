@@ -11,10 +11,13 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { beingsOf } from "./beings.mjs";
 
+/** ownRule(language, detail) → khora's own rule alone (beings.mjs), with the typed gap that says no habit was used. It loads nothing: a step that folds the log alone uses this one */
+export const ownRule = (language, detail = "PANINI_HABITS_DIR is not set: khora's own rule") => ({ habit: null, admit: (sentences) => { const out = beingsOf(sentences); return { mentions: out.mentions, gaps: out.gaps.concat({ gap: "no_admission_habit", language, detail }) }; } });
+
 /** admitterFor(language, { habitsDir, paniniHome }) → { admit(sentences) → { mentions, gaps }, habit: { sha256, treebank, licence } | null } */
 export async function admitterFor(language, { habitsDir = process.env.PANINI_HABITS_DIR, paniniHome = process.env.PANINI_HOME } = {}) {
-  const alone = (detail) => ({ habit: null, admit: (sentences) => { const out = beingsOf(sentences); return { mentions: out.mentions, gaps: out.gaps.concat({ gap: "no_admission_habit", language, detail }) }; } });
-  if (!habitsDir) return alone("PANINI_HABITS_DIR is not set: khora's own rule");
+  const alone = (detail) => ownRule(language, detail);
+  if (!habitsDir) return ownRule(language);
   if (!existsSync(habitsDir)) throw new Error(`habits folder not found at ${habitsDir}: learn them with Panini's scripts/who-learn.mjs, or unset PANINI_HABITS_DIR`);
   const kept = readdirSync(habitsDir).map((d) => path.join(habitsDir, d, "MANIFEST.json")).filter(existsSync)
     .flatMap((m) => JSON.parse(readFileSync(m, "utf8")).filter((e) => e.habit === "admission" && e.code === language).map((e) => ({ ...e, at: path.join(path.dirname(m), e.file) })));

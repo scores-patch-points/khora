@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// khora/spine/perceive-saying.mjs — A SAYING IS PERCEIVED OFF THE LOG (owner, 2026-12-25: "repos should never call each other and all just write to an instances shared
+// pharos"). The reader writes each sentence of a saying as it read it alone (`panini.sentence_read`, with `saying` and `n`); Penelope writes what each is for and what a word never
+// met is taken for (`penelope.before`, resting on that read). Khôra takes both off the log and perceives each sentence through her one door (perceive.mjs): the text held,
+// the observation, the sentences and who takes part. She loads no reader and no other part, and is handed nothing but the log's folder and which saying to fold.
+//   perceiveSaying({ dir, saying, pharos })                      every read of that saying that no text of hers rests on yet, in the saying's order; run again it adds nothing
+//   node spine/perceive-saying.mjs <logdir> perceive <saying>    the same, once, as her own step
+//   node spine/perceive-saying.mjs --stay                        the same for every line `{ "dir", "stage": "perceive", "saying" }` on stdin; answers one line each:
+//                                                                `{ "done": true }` or `{ "refused": true, "why" }`. The line names what to fold and carries no hand-off.
+// env: PHAROS_LIB (the log library's module) or PHAROS_REPO (its checkout); no default.
+// The observation is the one the instance's door wrote before this step existed (the act and what a word was taken for inside it): only what the text held rests on (`of`)
+// is new, the read and Penelope's entry. TYPED GAP: she admits by her own rule alone and says so (no_admission_habit), as perceive-read.mjs does.
+import { existsSync, realpathSync } from "node:fs";
+import path from "node:path";
+import readline from "node:readline";
+import { fileURLToPath } from "node:url";
+import { perceive } from "./perceive.mjs";
+import { ownRule } from "./admit.mjs";
+import { openReadingLog } from "./record.mjs";
+
+/** perceiveSaying({ dir, saying, pharos }) → [{ read, ...perceive's answer }] for the reads of that saying not yet perceived */
+export async function perceiveSaying({ dir, saying, pharos = null }) {
+  if (!saying) throw new TypeError("perceiveSaying: which saying (the id of its entry on the log) is needed");
+  const { P, h } = await openReadingLog({ dir, pharos }), all = P.entries(h), gone = P.takenBack(all);
+  const reads = all.filter((e) => e.kind === "panini.sentence_read" && e.body.saying === saying && !gone.has(e.id)).sort((a, b) => a.body.n - b.body.n);
+  const before = new Map(all.filter((e) => e.kind === "penelope.before" && e.body.saying === saying && !gone.has(e.id)).map((e) => [e.body.read, e]));
+  const done = new Set(all.filter((e) => e.kind === "held_text").flatMap((e) => e.of ?? [])), out = [];
+  for (const e of reads) {
+    if (done.has(e.id)) continue;
+    const b = before.get(e.id); if (!b) throw new Error(`sentence ${e.body.n} of the saying has no penelope.before on the log: what it is for was not written, so it is not taken in`);
+    const bytes = P.getBlob(h, e.body.records); if (!bytes) throw new Error(`the records of sentence ${e.body.n} are not in the log`);
+    const records = JSON.parse(bytes.toString("utf8")); records.forEach((r, i) => { const t = b.body.taken?.[i]; if (t) r.taken = t; });
+    out.push({ read: e.id, ...(await perceive({ dir, text: e.body.text, source: e.body.source, language: e.body.language, codec: e.body.codec, admitter: ownRule(e.body.language), pharos: P, act: b.body.act, from: [e.id, b.id],
+      read: async () => ({ eot: records, gaps: e.body.detail ?? (e.body.gaps ?? []).map((gap) => ({ gap })) }) })) });
+  }
+  return out;
+}
+
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) { // run as a command, by whatever path
+  const fold = async ({ dir, stage, saying }) => { if (stage !== "perceive") throw new Error(`khôra has no stage "${stage}"`); if (!dir) throw new Error("no log folder named"); await perceiveSaying({ dir: path.resolve(dir), saying }); };
+  if (process.argv[2] === "--stay") {
+    for await (const line of readline.createInterface({ input: process.stdin })) { if (!line.trim()) continue; let out; try { await fold(JSON.parse(line)); out = { done: true }; } catch (e) { out = { refused: true, why: String(e?.message ?? e).slice(0, 400) }; } process.stdout.write(JSON.stringify(out) + "\n"); }
+    process.exit(0); // the instance closed the line: nothing is left to fold
+  } else {
+    const [dir, stage, saying] = process.argv.slice(2); if (!dir || !stage || !saying) { console.error("refused: usage: node spine/perceive-saying.mjs <logdir> perceive <saying> | --stay"); process.exit(2); }
+    try { await fold({ dir, stage, saying }); console.log(JSON.stringify({ done: true })); } catch (e) { console.log(JSON.stringify({ refused: true, why: String(e?.message ?? e).slice(0, 400) })); process.exit(2); }
+  }
+}
