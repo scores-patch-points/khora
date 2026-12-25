@@ -1,13 +1,12 @@
 # Khōra (formerly EOReader 7)
 
-The perceiver and the ground-producer. [KHORA.md](KHORA.md) is the re-claim —
-the triad (khora → penelope → the surfaces), the discipline, what was stripped.
-This README tracks what got built and measured: the machine, never the self.
+The perceiver and the ground-producer. On main today: `spine/` (`perceive` for words, `hear` for music) and `senses/`. Most of this page is older: see "Older khora" below.
 
-Runtime restoration and its remaining named gaps are recorded in
-[native/docs/RESTORATION-2026-10-03.md](native/docs/RESTORATION-2026-10-03.md).
-The native parity, organs, Heimdall, root acceptance and coding-loop suites
-are all CI gates; the root `npm test` alone is not the complete check.
+## No wrong door
+This repo is one part of Elinor. No repo holds her, and no part runs alone as her.
+- **To get, start or talk with her:** the hub, `scores-patch-points/elinor` (private). Follow its README. Do not put the parts together by hand.
+- **To read a text:** the one reader, `readDocument` in `reader/reading.js` of [Panini](https://github.com/scores-patch-points/Panini). No dictionary, no read.
+- **To add work:** [the map](https://github.com/scores-patch-points/scores-patch-points) says which repo. Parts never call each other: they write to the instance's one log, Pharos.
 
 ## Talking with Elinor
 There is one way: `node chat.mjs` in an installed Elinor ([scores-patch-points/elinor](https://github.com/scores-patch-points/elinor)). No repo holds Elinor: she is the instance that joins the parts, and she is the hub of every capacity. Every saying goes through Khōra, Janus and Penelope by that instance's one Pharos log. A chat page found anywhere else (the-fold, foldchat, holodeck, Tekne's story page run by itself) is not her.
@@ -20,6 +19,18 @@ Khōra holds no reader of words: the codec is handed in to `perceive`. For music
 What she hears is written to the Pharos log of the instance she belongs to, as its member `khora`, and nowhere else. `hear` takes no log folder. It finds the log from `PHAROS`, which an install's start sets to that install's one log; with no instance log it refuses and writes nothing. `within` may name a folder inside that log, never one outside it.
 
 Two entries are written. `held_sound` says who brought the piece, its `sha256` and size, and where its bytes are: handed in as bytes, they are a blob in her own file of that log; handed in as a file, they stay where their owner keeps them and the entry holds the address. `heard` rests on it and holds only what was sensed: how many tones, which came again, the steps between them, how long each sounded, what it came to rest on. No note, key, scale, mode, chord or metre is named: that is not sensing. What follows from it is Janus's work, and judging it is Penelope's.
+
+## Older khora, from here down
+The rest of this page describes khora as EOReader 7. `KHORA.md`, `native/`, `proxy.mjs`, the installer and the browser surfaces are not on main. Not the way to Elinor. Hub: scores-patch-points/elinor (private). Reader: readDocument, reader/reading.js, scores-patch-points/Panini. Map: scores-patch-points/scores-patch-points.
+
+[KHORA.md](KHORA.md) is the re-claim —
+the triad (khora → penelope → the surfaces), the discipline, what was stripped.
+This README tracks what got built and measured: the machine, never the self.
+
+Runtime restoration and its remaining named gaps are recorded in
+[native/docs/RESTORATION-2026-10-03.md](native/docs/RESTORATION-2026-10-03.md).
+The native parity, organs, Heimdall, root acceptance and coding-loop suites
+are all CI gates; the root `npm test` alone is not the complete check.
 
 ## Byte addressing — the physics system (2026-09-21)
 
@@ -66,6 +77,7 @@ import { createRecursiveReader } from "./kernel.js";
 The native implementation lives in `native/kernel/`. It has no implementation dependency on EOReader 6.1.
 
 ## Installing the whole machine
+**Old: not on main.** Not the way to Elinor. Hub: scores-patch-points/elinor (private). Reader: readDocument, reader/reading.js, scores-patch-points/Panini. Map: scores-patch-points/scores-patch-points.
 
 From a fresh shell, one line:
 
@@ -102,6 +114,7 @@ decides what each one does, so the plugin evolves with the engine. See
 `claude-code/README.md`.
 
 ## Connecting to eoreader7
+**Old: not on main.** Not the way to Elinor. Hub: scores-patch-points/elinor (private). Reader: readDocument, reader/reading.js, scores-patch-points/Panini. Map: scores-patch-points/scores-patch-points.
 
 `proxy.mjs` (`./setup-proxy.sh` installs it) is the connection surface — one
 process, four doorways in, all backed by the same turn and the same
@@ -162,6 +175,7 @@ connection), `x-er7-user` (durable identity across sessions), `x-er7-workspace`
 machinery.
 
 ## Interactive surfaces
+**Old: not on main.** Not the way to Elinor. Hub: scores-patch-points/elinor (private). Reader: readDocument, reader/reading.js, scores-patch-points/Panini. Map: scores-patch-points/scores-patch-points.
 
 Two thin, no-build clients sit over that same proxy, so anyone can talk to
 it without speaking HTTP:
