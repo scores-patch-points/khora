@@ -35,6 +35,16 @@ export async function openReadingLog({ dir = process.env.KHORA_READING_LOG, phar
   return { P, h };
 }
 
+/** instanceLogDir(within) → the folder of THE INSTANCE'S OWN LOG: PHAROS names it (an install sets it when it starts; a member run by pharos is handed it the same way).
+ *  khora has no log of her own and no default place. `within` names a folder inside that log (an install keeps a talk in one); it may not lead out of it. */
+export function instanceLogDir(within = null) {
+  const root = process.env.PHAROS;
+  if (!root) throw new NotGiven("the instance's log", "PHAROS is not set: it names the Pharos log of the instance khora belongs to (an install's start sets it). What she hears is written there and nowhere else");
+  const base = path.resolve(root), dir = within ? path.resolve(base, String(within)) : base;
+  if (dir !== base && !dir.startsWith(base + path.sep)) throw new Error(`khora refused: "${within}" leads out of the instance's log (${base})`);
+  return dir;
+}
+
 /** the newest standing entry of each address among these kinds (what was taken back is not leaned on: it is read again), by its own time (bulk entries are unchained: the log's order is not the clock's) */
 export function newest(P, h, kinds) {
   const want = new Set(kinds), m = new Map(), all = P.entries(h), gone = P.takenBack(all);
