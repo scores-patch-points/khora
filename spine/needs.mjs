@@ -1,4 +1,4 @@
-// khora/spine/needs.mjs — WHAT KHORA IS HANDED. khora stands on its own: it holds no reader and looks for none (nexus rule 15). The codec is the language
+// khora/spine/needs.mjs — WHAT KHORA IS HANDED. khora stands on its own: it holds no reader of words and looks for none (nexus rule 15); her senses for music are her own (senses/, through hear.mjs). The codec is the language
 // habit and belongs to whoever runs khora; khora's ability is the order of the operators over it, and admission (beings.mjs).
 /** the organs a codec hands in, by the name khora calls each */
 export const ORGANS = Object.freeze({
