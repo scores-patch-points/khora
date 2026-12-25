@@ -8,6 +8,8 @@ This repo is one part of Elinor. No repo holds her, and no part runs alone as he
 - **To read a text:** the one reader, `readDocument` in `reader/reading.js` of [Panini](https://github.com/scores-patch-points/Panini). No dictionary, no read.
 - **To add work:** [the map](https://github.com/scores-patch-points/scores-patch-points) says which repo. Parts never call each other: they write to the instance's one log, Pharos.
 
+The block below still tells you to start the dictionary door by hand on port 11450. That is old: the hub starts it. The map has the corrected block to install.
+
 ## Two declared ways of sensing, one log
 Khôra senses in two declared ways, and both write to the one Pharos log of the instance she belongs to, as its member `khora`:
 - `spine/perceive.mjs perceive`: words. The codec that reads them is handed in; she holds no reader of words.
