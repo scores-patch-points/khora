@@ -7,6 +7,7 @@
 //             { text, source, language, codec, eot, gaps } (the reader's records of the text, or of the sentences of it that count) or { text, source, language, codec, failed } (it could not be read, and why)
 //     answer  { ask, n, answers }   `answers`: a blob, a JSON list in the same order, each { v: { observation, doc, sentences, admitted, gaps } } or { gap }: why it was not perceived
 //             { ask, refused }      the whole ask could not be done. Nothing waits for ever
+//             or an ask of { sentences } alone, [{ order, rows }]: who takes part in them by her own rule, for a study: { v: { mentions } }, and nothing is held or written
 // usage: node spine/asked-step.mjs <logdir> [--stay]     --stay: goes on answering until it is stopped, or until whoever started it with a pipe on its input is gone. Run again it adds nothing.
 // env: PHAROS_LIB (the log library's module; no default). TYPED GAP: she admits by her own rule alone and says so (no_admission_habit), as perceive-saying.mjs does.
 import { existsSync, fstatSync, realpathSync } from "node:fs";
@@ -14,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { perceive } from "./perceive.mjs";
 import { ownRule } from "./admit.mjs";
+import { beingsOf } from "./beings.mjs";
 export const ASKS = ".to_perceive", ANSWER = "khora.perceived", CELL = "INS·Figure", LOG = "perceived";
 const said = (e) => String(e?.message ?? e).slice(0, 200);
 
@@ -24,7 +26,7 @@ export function openStep({ P, dir }) {
   async function take({ within = null, asks }) {
     const to = within ? path.resolve(base, String(within)) : base; if (to !== base && !to.startsWith(base + path.sep)) throw new Error("the folder named leads out of this log");
     const list = JSON.parse(P.getBlob(h, asks).toString("utf8")), out = []; if (!Array.isArray(list)) throw new Error("the asks are not a list");
-    for (const a of list) try { out.push({ v: await perceive({ dir: to, text: a.text, source: a.source, language: a.language, codec: a.codec, admitter: ownRule(a.language), pharos: P,
+    for (const a of list) try { if (a.sentences) out.push({ v: { mentions: beingsOf(a.sentences).mentions } }); else out.push({ v: await perceive({ dir: to, text: a.text, source: a.source, language: a.language, codec: a.codec, admitter: ownRule(a.language), pharos: P,
       read: async () => { if (a.failed) throw new Error(a.failed); return { eot: a.eot ?? [], gaps: a.gaps ?? [] }; } }) }); } catch (e) { out.push({ gap: said(e) }); }
     return out;
   }
