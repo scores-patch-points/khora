@@ -31,7 +31,7 @@ export async function perceiveSaying({ dir, saying, pharos = null }) {
     const bytes = P.getBlob(h, e.body.records); if (!bytes) throw new Error(`the records of sentence ${e.body.n} are not in the log`);
     const records = JSON.parse(bytes.toString("utf8")); records.forEach((r, i) => { const t = b.body.taken?.[i]; if (t) r.taken = t; });
     out.push({ read: e.id, ...(await perceive({ dir, text: e.body.text, source: e.body.source, language: e.body.language, codec: e.body.codec, admitter: ownRule(e.body.language), pharos: P, act: b.body.act, from: [e.id, b.id],
-      read: async () => ({ eot: records, gaps: e.body.detail ?? (e.body.gaps ?? []).map((gap) => ({ gap })) }) })) });
+      reading: { eot: records, gaps: e.body.detail ?? (e.body.gaps ?? []).map((gap) => ({ gap })) } })) });
   }
   return out;
 }

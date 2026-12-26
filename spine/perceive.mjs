@@ -5,7 +5,7 @@
 //   khora.sentence / khora.mention / khora.admission_run  (record.mjs) over rows rebuilt FROM THOSE RECORDS, never from a second parse
 // A word's lemma, part of speech, features, head and relation are taken from the record's meaning layer. Its position and written form come from the
 // record's surface layer (id order). Punctuation is in the surface only, so it is not among the rows: nothing downstream sees it.
-// The reader and the codec are the caller's and are named on the record. No gold, no file of answers.
+// No reader is handed in: the read is what the reader wrote on the log, and the codec it names goes on the record. No gold, no file of answers.
 import { depositAdmission, docOf, openReadingLog } from "./record.mjs";
 
 const featString = (fs) => (fs?.length ? fs.map((f) => `${f.name}=${f.value}`).join("|") : "_");
@@ -21,22 +21,23 @@ export function rowsFromEot(record) {
   return [...nodes.map((n) => row(n, arc.get(n.key)?.from ?? null, arc.get(n.key)?.rel ?? "dep")), ...markers.map((m) => row(m, m.attachedTo, m.rel))].sort((a, b) => a.id - b.id);
 }
 
-/** perceive({ dir, text, source, language, read, codec, admitter, pharos, act, from }) → { observation, doc, sentences, admitted, gaps }
+/** perceive({ dir, text, source, language, reading, codec, admitter, pharos, act, from }) → { observation, doc, sentences, admitted, gaps }
  *    act                  what the saying does, when whoever took it in can tell: "statement" (the default), "question", "request". Janus asserts only a statement
  *    from                 the ids of the log entries this text came from (a read the reader put on the log): the text held rests on them, so whoever reads the log can
  *                         go from her record back to the read it was made of
  *    pharos               the log library, when the caller hands it in (else record.mjs takes it from the environment)
- *    read(text, language) → the canonical read, { eot, gaps }        codec  the name and hash of the parser that read used
+ *    reading              what the reader wrote of this text, taken off the log: { eot, gaps }, or { failed }, what it said when it stopped
+ *    codec                the name and hash of the parser it read with
  *    admitter             admit.mjs::admitterFor's answer */
-export async function perceive({ dir, text, source, language, read, codec, admitter, pharos, act = "statement", from = null }) {
+export async function perceive({ dir, text, source, language, reading, codec, admitter, pharos, act = "statement", from = null }) {
   if (typeof source !== "string" || !source.trim()) throw new TypeError("perceive: who said it is needed (source); a text from nobody is not taken in");
   const log = await openReadingLog({ dir, pharos }), { P, h } = log;
   for (const [name, cell] of [["held_text", "NUL·Ground"], ["observation", "INS·Figure"], ["reading_failed", "NUL·Figure"]]) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   const n = P.count ? P.count(h) : P.entries(h).length, bytes = Buffer.from(text, "utf8");
   const held = P.weave(h, { cell: "NUL·Ground", kind: "held_text", addr: `held:${n}`, body: { source, blob: P.putBlob(h, bytes), bytes: bytes.length }, ...(from?.length ? { of: [...from] } : {}) });
   try {
-  const w = await read(text, language);
-  const records = (w.eot ?? []).map((r) => ({ ...r, source })), gaps = [...(w.gaps ?? [])];
+  if (reading.failed) throw new Error(reading.failed);
+  const records = (reading.eot ?? []).map((r) => ({ ...r, source })), gaps = [...(reading.gaps ?? [])];
   const sentences = records.map((r, order) => ({ order, text: r.surface.text, rows: rowsFromEot(r) }));
   if (sentences.length) P.scope?.(docOf(sentences)); // a door that reads by document is told which, now that the read has named it
   const out = sentences.length ? admitter.admit(sentences) : { mentions: [], gaps: [{ gap: "no_eot" }] };

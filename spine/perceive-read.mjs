@@ -23,7 +23,7 @@ export async function perceiveRead(e, { P, h, dir, admitter = null }) {
   const records = JSON.parse(bytes.toString("utf8"));
   const text = records.map((r) => r.surface?.text ?? "").join(" ");
   return perceive({ dir, text, source, language: e.body.language, codec: e.body.codec ?? "panini:readDocument", admitter: admitter ?? ownRule(e.body.language), pharos: P, from: [e.id],
-    read: async () => ({ eot: records, gaps: (e.body.gaps ?? []).map((gap) => ({ gap })) }) });
+    reading: { eot: records, gaps: (e.body.gaps ?? []).map((gap) => ({ gap })) } });
 }
 
 /** one read's sentences, as perceive.mjs makes them of the records */

@@ -10,7 +10,6 @@
   "elinor": "019ea0dbb50c14695a990e3e087ebd170296455c1b327737f1212f1be6ef248abf4edb2806bb83eb2a4257efc8340c2163673755a3e85f39eecdbe3546c15766814798464e7d49779bd3d65345d76fb25674ae319a58abf3cd0f5914530a445cd61bc39b70ba9fa4cb71316d107e7b7c141afb82c6e7dcb5859d29b30689722e4cfe8ae14b048e8b2bcfcc7b8f2dedf4549116925e4191df143748995f3cde09a5d62ece29b1d4b5050bb514968a7cb6753cbd21bb780ad2a4c05df645efc41d617f10cf500ecc9aee17d8efcdf04d679bc7fa34858a1dfb24a355c4fb97906121fcf831493ffd304151a7fd9f6fc413"
  },
  "crossings": {
-  "copy | tekne | music_abc.mjs holds tekne's functions | senses/notation/measure/music_abc.mjs": 1,
-  "given | Panini | perceive(read) | spine/perceive.mjs": 1
+  "copy | tekne | music_abc.mjs holds tekne's functions | senses/notation/measure/music_abc.mjs": 1
  }
 }

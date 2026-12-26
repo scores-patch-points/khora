@@ -31,7 +31,7 @@ export function openStep({ P, dir }) {
     const to = within ? path.resolve(base, String(within)) : base; if (to !== base && !to.startsWith(base + path.sep)) throw new Error("the folder named leads out of this log");
     const list = loose(P.getBlob(h, asks), pack), out = []; if (!Array.isArray(list)) throw new Error("the asks are not a list");
     for (const a of list) try { if (a.sentences) out.push({ v: { mentions: beingsOf(a.sentences).mentions } }); else out.push({ v: await perceive({ dir: to, text: a.text, source: a.source, language: a.language, codec: a.codec, admitter: ownRule(a.language), pharos: P,
-      read: async () => { if (a.failed) throw new Error(a.failed); return { eot: a.eot ?? [], gaps: a.gaps ?? [] }; } }) }); } catch (e) { out.push({ gap: said(e) }); }
+      reading: { failed: a.failed ?? null, eot: a.eot ?? [], gaps: a.gaps ?? [] } }) }); } catch (e) { out.push({ gap: said(e) }); }
     return out;
   }
   async function answerAll() {

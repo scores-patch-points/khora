@@ -14,7 +14,7 @@ There is one way: `node chat.mjs` in an installed Elinor ([scores-patch-points/e
 Here, Khōra perceives each saying and writes it to the log with what it does (`act`: statement, question or request); Janus asserts only a statement.
 
 ## Hearing
-Khōra holds no reader of words: the codec is handed in to `perceive`. For music she has senses of her own (`senses/`: a score of notes, written music, sound), and one way in, `hear` in `spine/hear.mjs`.
+Khōra holds no reader of words and is handed none: `perceive` takes the read the reader wrote on the log. For music she has senses of her own (`senses/`: a score of notes, written music, sound), and one way in, `hear` in `spine/hear.mjs`.
 
 What she hears is written to the Pharos log of the instance she belongs to, as its member `khora`, and nowhere else. `hear` takes no log folder. It finds the log from `PHAROS`, which an install's start sets to that install's one log; with no instance log it refuses and writes nothing. `within` may name a folder inside that log, never one outside it.
 

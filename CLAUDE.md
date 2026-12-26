@@ -12,7 +12,7 @@ The block below still tells you to start the dictionary door by hand on port 114
 
 ## Two declared ways of sensing, one log
 Khôra senses in two declared ways, and both write to the one Pharos log of the instance she belongs to, as its member `khora`:
-- `spine/perceive.mjs perceive`: words. The codec that reads them is handed in; she holds no reader of words.
+- `spine/perceive.mjs perceive`: words. The read is taken off the log, where the reader wrote it; she holds no reader of words and is handed none.
 - `spine/hear.mjs hear`: music (a score of notes, written music, sound). Her senses for it are her own, in `senses/`.
 
 Owner, 2026-12-24: "Khora can hear but it writes what she hears to an instance's pharos." So `hear` takes no log folder and has no place of its own: it finds the instance's log from `PHAROS`, which an install's start sets, and refuses without it. Rule 4 below stands: these two are the declared ways; do not add a third, and do not give either a store beside the log. She is sensory experience only: an entry of hers holds what was sensed (counts, sums and differences of the numbers met), never a name of a note, key, scale, mode, chord or metre. What follows from what was heard is Janus's; judging it is Penelope's.
