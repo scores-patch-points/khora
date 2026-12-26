@@ -11,11 +11,6 @@
  },
  "crossings": {
   "copy | tekne | music_abc.mjs holds tekne's functions | senses/notation/measure/music_abc.mjs": 1,
-  "file | Panini | MANIFEST.json | spine/admit.mjs": 1,
-  "given | Panini | perceive(read) | spine/perceive.mjs": 1,
-  "handed | Panini | khora's own function → Panini, by admission | spine/admit.mjs": 1,
-  "load | ? | scripts/admission.mjs | spine/admit.test.mjs": 3,
-  "load | ? | scripts/admission.mjs | spine/perceive-read.mjs": 2,
-  "load | Panini | scripts/admission.mjs | spine/admit.mjs": 1
+  "given | Panini | perceive(read) | spine/perceive.mjs": 1
  }
 }
