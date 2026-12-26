@@ -4,7 +4,7 @@
   "description": "The perceiver: NUL/SIG/INS operators over whatever codec it is handed. Thin by design; stands alone.",
   "main": "spine/ins.mjs",
   "scripts": {
-    "test": "node --test spine/spine.test.mjs spine/admit.test.mjs spine/take-back.test.mjs spine/perceive-read.test.mjs spine/perceive-saying.test.mjs spine/hear.test.mjs spine/only-pharos.test.mjs senses/midi/midi.test.mjs senses/audio/overtones.test.mjs senses/notation/music_abc.test.mjs",
+    "test": "node --test spine/spine.test.mjs spine/admit.test.mjs spine/take-back.test.mjs spine/perceive-read.test.mjs spine/perceive-saying.test.mjs spine/hear.test.mjs spine/asked-step.test.mjs spine/only-pharos.test.mjs senses/midi/midi.test.mjs senses/audio/overtones.test.mjs senses/notation/music_abc.test.mjs",
     "test:code": "node --test native/the-fold/code-loop.test.mjs native/the-fold/void-loop.test.mjs native/the-fold/void-spec-falsify.test.mjs native/the-fold/tool-call-physics.test.mjs native/the-fold/direct-bridge.test.mjs",
     "sync": "node scripts/sync.mjs",
     "sync:check": "node scripts/sync.mjs --check",
