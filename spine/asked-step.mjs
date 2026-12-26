@@ -7,25 +7,29 @@
 //             { text, source, language, codec, eot, gaps } (the reader's records of the text, or of the sentences of it that count) or { text, source, language, codec, failed } (it could not be read, and why)
 //     answer  { ask, n, answers }   `answers`: a blob, a JSON list in the same order, each { v: { observation, doc, sentences, admitted, gaps } } or { gap }: why it was not perceived
 //             { ask, refused }      the whole ask could not be done. Nothing waits for ever
+//             an ask that says pack: "br" has its list packed (brotli), and so is the answer, whose body says it too
 //             or an ask of { sentences } alone, [{ order, rows }]: who takes part in them by her own rule, for a study: { v: { mentions } }, and nothing is held or written
 // usage: node spine/asked-step.mjs <logdir> [--stay]     --stay: goes on answering until it is stopped, or until whoever started it with a pipe on its input is gone. Run again it adds nothing.
 // env: PHAROS_LIB (the log library's module; no default). TYPED GAP: she admits by her own rule alone and says so (no_admission_habit), as perceive-saying.mjs does.
 import { existsSync, fstatSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { brotliCompressSync, brotliDecompressSync, constants as Z } from "node:zlib";
 import { perceive } from "./perceive.mjs";
 import { ownRule } from "./admit.mjs";
 import { beingsOf } from "./beings.mjs";
 export const ASKS = ".to_perceive", ANSWER = "khora.perceived", CELL = "INS·Figure", LOG = "perceived";
 const said = (e) => String(e?.message ?? e).slice(0, 200);
 
+/** an ask that says pack: "br" has its list packed on the log, and its answer is packed too (its body says so): what is written stays small */
+const tight = (x, pack) => { const b = Buffer.from(JSON.stringify(x)); return pack ? brotliCompressSync(b, { params: { [Z.BROTLI_PARAM_QUALITY]: 9, [Z.BROTLI_PARAM_SIZE_HINT]: b.length } }) : b; }, loose = (b, pack) => { if (pack != null && pack !== "br") throw new Error(`no such way of packing: ${pack}`); return JSON.parse((pack ? brotliDecompressSync(b) : b).toString("utf8")); };
 /** openStep({ P, dir }) → { answerAll() → how many were answered } */
 export function openStep({ P, dir }) {
   const h = P.open(LOG, { dir, writer: "khora", members: false }), done = new Set(), base = path.resolve(dir);
   if (!P.hasKind(h, ANSWER)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${ANSWER}`, body: { name: ANSWER, cell: CELL } });
-  async function take({ within = null, asks }) {
+  async function take({ within = null, asks, pack }) {
     const to = within ? path.resolve(base, String(within)) : base; if (to !== base && !to.startsWith(base + path.sep)) throw new Error("the folder named leads out of this log");
-    const list = JSON.parse(P.getBlob(h, asks).toString("utf8")), out = []; if (!Array.isArray(list)) throw new Error("the asks are not a list");
+    const list = loose(P.getBlob(h, asks), pack), out = []; if (!Array.isArray(list)) throw new Error("the asks are not a list");
     for (const a of list) try { if (a.sentences) out.push({ v: { mentions: beingsOf(a.sentences).mentions } }); else out.push({ v: await perceive({ dir: to, text: a.text, source: a.source, language: a.language, codec: a.codec, admitter: ownRule(a.language), pharos: P,
       read: async () => { if (a.failed) throw new Error(a.failed); return { eot: a.eot ?? [], gaps: a.gaps ?? [] }; } }) }); } catch (e) { out.push({ gap: said(e) }); }
     return out;
@@ -33,7 +37,7 @@ export function openStep({ P, dir }) {
   async function answerAll() {
     const all = P.entries(h), gone = P.takenBack(all); let n = 0; for (const e of all) if (e.kind === ANSWER && e.by === "khora" && !gone.has(e.id)) done.add(e.body.ask);
     for (const e of all) if (e.kind.endsWith(ASKS) && !gone.has(e.id) && !done.has(e.id)) {
-      let body; try { const out = await take(e.body); body = { ask: e.id, n: out.length, answers: P.putBlob(h, Buffer.from(JSON.stringify(out))) }; } catch (x) { body = { ask: e.id, refused: said(x) }; }
+      let body; try { const out = await take(e.body); const { pack } = e.body; body = { ask: e.id, n: out.length, ...(pack ? { pack } : {}), answers: P.putBlob(h, tight(out, pack)) }; } catch (x) { body = { ask: e.id, refused: said(x) }; }
       P.weaveUnchained(h, { cell: CELL, kind: ANSWER, addr: `perceived:${e.id}`, of: [e.id], body }); done.add(e.id); n++;
     }
     return n;
