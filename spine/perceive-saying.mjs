@@ -13,7 +13,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { perceive } from "./perceive.mjs";
 import { ownRule } from "./admit.mjs";
 import { openReadingLog } from "./record.mjs";
@@ -36,9 +36,18 @@ export async function perceiveSaying({ dir, saying, pharos = null }) {
   return out;
 }
 
+// HER STAGE AND WHAT IT NEEDS, hers to say (`--watch <logdir>`: she takes it up whenever the log holds what it needs, and nobody tells her; pharos lib/tend.mjs reads the marks)
+export const STAGES = Object.freeze([{ stage: "perceive", needs: ["penelope.before"] }]);
+async function watch(fold) {
+  const at = process.env.PHAROS_LIB.startsWith("file:") ? process.env.PHAROS_LIB : pathToFileURL(path.resolve(process.env.PHAROS_LIB)).href;
+  const P = await import(at), { tend } = await import(new URL("./tend.mjs", at).href); let over = false; process.stdin.resume(); process.stdin.on("end", () => { over = true; });
+  await tend({ P, dir: path.resolve(process.argv[3]), part: "khora", stages: STAGES, fold, stop: () => over }); process.exit(0);
+}
+
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) { // run as a command, by whatever path
   const fold = async ({ dir, stage, saying }) => { if (stage !== "perceive") throw new Error(`khôra has no stage "${stage}"`); if (!dir) throw new Error("no log folder named"); await perceiveSaying({ dir: path.resolve(dir), saying }); };
-  if (process.argv[2] === "--stay") {
+  if (process.argv[2] === "--watch") await watch(fold);
+  else if (process.argv[2] === "--stay") {
     for await (const line of readline.createInterface({ input: process.stdin })) { if (!line.trim()) continue; let out; try { await fold(JSON.parse(line)); out = { done: true }; } catch (e) { out = { refused: true, why: String(e?.message ?? e).slice(0, 400) }; } process.stdout.write(JSON.stringify(out) + "\n"); }
     process.exit(0); // the instance closed the line: nothing is left to fold
   } else {
