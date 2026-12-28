@@ -1,0 +1,23 @@
+{
+ "start": [
+  {
+   "name": "khora",
+   "does": "perceives",
+   "run": "instance/start.mjs",
+   "needs": [
+    "sentence"
+   ]
+  }
+ ],
+ "saying": {
+  "name": "khora",
+  "file": "spine/perceive-saying.mjs",
+  "given": []
+ },
+ "offers": {
+  "perceive.asked": "spine/asked-step.mjs"
+ },
+ "tests": [
+  "spine"
+ ]
+}
