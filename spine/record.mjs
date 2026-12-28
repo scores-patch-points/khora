@@ -8,6 +8,9 @@
 // and the mentions seen in it. The newest entry of an address (by its own time) is the current one; everything before stays.
 // No writer but khora writes here. Where the log is: opts.dir or KHORA_READING_LOG. The log library is handed in: opts.pharos (the library itself), else
 // PHAROS_LIB (its module) or PHAROS_REPO (its checkout), with no default. Either missing is a refusal that says so, never a silent run off the record.
+// ── tharp: who else touches what this file does (written by elinor/tharp.mjs; do not edit) ──
+// writes khora.sentence; read by: Panini/chain/who.mjs, Panini/scripts/gold-layer.mjs, janus/native/organs/mention-links.mjs, penelope/organs/entity.mjs
+// ── /tharp ──
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { NotGiven } from "./needs.mjs";
