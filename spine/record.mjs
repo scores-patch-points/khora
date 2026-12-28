@@ -62,6 +62,13 @@ export const docOf = (sentences) => sha(sentences.map((s) => s.text).join("\n"))
  * depositAdmission(log, { sentences: [{ order, text, rows }], parser, mentions, gaps, source, habit }) → { run, doc, sentences, admitted, withdrawn, unchanged }
  *   mentions and gaps are beings.mjs::beingsOf's output over the same sentences, or admit.mjs's with the habit it names.
  */
+// ── tharp 2x2x2: what depositAdmission is (a proposed reading of the code; "inside" = what it does itself, "outside" = what it is to others; that pairing is not settled) ──
+//            one                                                             many
+// inside  actual    writes a sentence or mention only when it is new or changed     logs the run: counts and gaps; withdraws mentions no longer admitted
+// inside  possible  can supersede an old parse without erasing it                   can be given a habit that says which mentions khora would take
+// outside actual    each sentence gets an address others can point to               the one record of what khora read, for Panini, janus and penelope
+// outside possible  a later run may revise or withdraw any mention                  mentions can yet be linked (janus) and believed (Penelope); neither is done here
+// ── /tharp 2x2x2 ──
 export function depositAdmission({ P, h }, { sentences, parser, mentions, gaps = [], source = null, habit = null }) {
   const doc = docOf(sentences);
   const sentAddr = (order) => `sha256:${doc}#s${order}`;
