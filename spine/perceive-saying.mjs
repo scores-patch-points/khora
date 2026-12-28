@@ -17,6 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { perceive } from "./perceive.mjs";
 import { ownRule } from "./admit.mjs";
 import { openReadingLog } from "./record.mjs";
+import { startleSaying } from "./startle.mjs";
 
 /** perceiveSaying({ dir, saying, pharos }) → [{ read, ...perceive's answer }] for the reads of that saying not yet perceived */
 export async function perceiveSaying({ dir, saying, pharos = null }) {
@@ -46,7 +47,7 @@ export async function perceiveSaying({ dir, saying, pharos = null }) {
 }
 
 // HER STAGE AND WHAT IT NEEDS, hers to say (`--watch <logdir>`: she takes it up whenever the log holds what it needs, and nobody tells her; pharos lib/tend.mjs reads the marks)
-export const STAGES = Object.freeze([{ stage: "perceive", needs: ["penelope.before"] }]);
+export const STAGES = Object.freeze([{ stage: "perceive", needs: ["penelope.before"] }, { stage: "startle", needs: ["reader.heard"], optional: "a change of language is not noticed:" }]);
 async function watch(fold) {
   const at = process.env.PHAROS_LIB.startsWith("file:") ? process.env.PHAROS_LIB : pathToFileURL(path.resolve(process.env.PHAROS_LIB)).href;
   const P = await import(at), { tend } = P; let over = false; process.stdin.resume(); process.stdin.on("end", () => { over = true; });
@@ -54,7 +55,9 @@ async function watch(fold) {
 }
 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) { // run as a command, by whatever path
-  const fold = async ({ dir, stage, saying }) => { if (stage !== "perceive") throw new Error(`khôra has no stage "${stage}"`); if (!dir) throw new Error("no log folder named"); await perceiveSaying({ dir: path.resolve(dir), saying }); };
+  const fold = async ({ dir, stage, saying }) => { if (stage !== "perceive" && stage !== "startle") throw new Error(`khôra has no stage "${stage}"`); if (!dir) throw new Error("no log folder named");
+    if (stage === "startle") { const { P, h } = await openReadingLog({ dir: path.resolve(dir) }); startleSaying({ P, h, saying }); return; }
+    await perceiveSaying({ dir: path.resolve(dir), saying }); };
   if (process.argv[2] === "--watch") await watch(fold);
   else if (process.argv[2] === "--stay") {
     for await (const line of readline.createInterface({ input: process.stdin })) { if (!line.trim()) continue; let out; try { await fold(JSON.parse(line)); out = { done: true }; } catch (e) { out = { refused: true, why: String(e?.message ?? e).slice(0, 400) }; } process.stdout.write(JSON.stringify(out) + "\n"); }
