@@ -30,8 +30,17 @@ export async function perceiveSaying({ dir, saying, pharos = null }) {
     const b = before.get(e.id); if (!b) throw new Error(`sentence ${e.body.n} of the saying has no penelope.before on the log: what it is for was not written, so it is not taken in`);
     const bytes = P.getBlob(h, e.body.records); if (!bytes) throw new Error(`the records of sentence ${e.body.n} are not in the log`);
     const records = JSON.parse(bytes.toString("utf8")); records.forEach((r, i) => { const t = b.body.taken?.[i]; if (t) r.taken = t; });
-    out.push({ read: e.id, ...(await perceive({ dir, text: e.body.text, source: e.body.source, language: e.body.language, codec: e.body.codec, admitter: ownRule(e.body.language), pharos: P, act: b.body.act, from: [e.id, b.id],
-      reading: { eot: records, gaps: e.body.detail ?? (e.body.gaps ?? []).map((gap) => ({ gap })) } })) });
+    const got = await perceive({ dir, text: e.body.text, source: e.body.source, language: e.body.language, codec: e.body.codec, admitter: ownRule(e.body.language), pharos: P, act: b.body.act, from: [e.id, b.id],
+      reading: { eot: records, gaps: e.body.detail ?? (e.body.gaps ?? []).map((gap) => ({ gap })) } }); out.push({ read: e.id, ...got });
+    // SIG·Pattern: the kind of signal this sentence is, recognized from the reader's marks (what it is for, the asking mark's lemma, the language) and how many of
+    // that kind the log already holds: a kind noticed, and habituation when the same kind keeps coming. Provisional, counted, never a verdict.
+    const m = records[0]?.meaning ?? { nodes: [], markers: [] }, ask = [...new Set([...m.nodes, ...m.markers].filter((n) => (n.feats ?? []).some((f) => (f.name === "PronType" || f.name === "PartType") && f.value === "Int")).map((n) => String(n.lemma ?? "")))].sort();
+    const kind = `${b.body.act}:${ask.length ? ask.join("+") : "-"}:${e.body.language ?? "und"}`, kAddr = `signal_kind:${saying}:${e.body.n}`, now = P.entries(h);
+    if (!now.some((x) => x.kind === "khora.signal_kind" && x.addr === kAddr)) {
+      if (!P.hasKind(h, "khora.signal_kind")) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: "kind:khora.signal_kind", body: { name: "khora.signal_kind", cell: "SIG·Pattern" } });
+      const seen = now.filter((x) => x.kind === "khora.signal_kind" && x.body.kind === kind && x.body.saying !== saying).length;
+      P.weave(h, { cell: "SIG·Pattern", kind: "khora.signal_kind", addr: kAddr, of: [got.observation], body: { saying, observation: got.observation, act: b.body.act, language: e.body.language ?? "und", kind, asks: ask, seen, repeated: seen > 0 } });
+    }
   }
   return out;
 }
