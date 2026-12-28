@@ -40,7 +40,7 @@ export async function perceiveSaying({ dir, saying, pharos = null }) {
 export const STAGES = Object.freeze([{ stage: "perceive", needs: ["penelope.before"] }]);
 async function watch(fold) {
   const at = process.env.PHAROS_LIB.startsWith("file:") ? process.env.PHAROS_LIB : pathToFileURL(path.resolve(process.env.PHAROS_LIB)).href;
-  const P = await import(at), { tend } = await import(new URL("./tend.mjs", at).href); let over = false; process.stdin.resume(); process.stdin.on("end", () => { over = true; });
+  const P = await import(at), { tend } = P; let over = false; process.stdin.resume(); process.stdin.on("end", () => { over = true; });
   await tend({ P, dir: path.resolve(process.argv[3]), part: "khora", stages: STAGES, fold, stop: () => over }); process.exit(0);
 }
 
