@@ -26,7 +26,7 @@ export function rowsFromEot(record) {
  *    from                 the ids of the log entries this text came from (a read the reader put on the log): the text held rests on them, so whoever reads the log can
  *                         go from her record back to the read it was made of
  *    pharos               the log library, when the caller hands it in (else record.mjs takes it from the environment)
- *    reading              what the reader wrote of this text, taken off the log: { eot, gaps }, or { failed }, what it said when it stopped
+ *    reading              what the reader wrote of this text, taken off the log: { eot, gaps, noncommercial? }, or { failed }, what it said when it stopped
  *    codec                the name and hash of the parser it read with
  *    admitter             admit.mjs::admitterFor's answer */
 export async function perceive({ dir, text, source, language, reading, codec, admitter, pharos, act = "statement", from = null }) {
@@ -42,7 +42,7 @@ export async function perceive({ dir, text, source, language, reading, codec, ad
   if (sentences.length) P.scope?.(docOf(sentences)); // a door that reads by document is told which, now that the read has named it
   const out = sentences.length ? admitter.admit(sentences) : { mentions: [], gaps: [{ gap: "no_eot" }] };
   const dep = sentences.length ? depositAdmission(log, { sentences, parser: codec, mentions: out.mentions, gaps: out.gaps, source, habit: admitter.habit }) : { doc: null, admitted: 0 };
-  const observation = P.weave(h, { cell: "INS·Figure", kind: "observation", addr: `obs:${n}`, of: [held.id], body: { source, act, held: held.id, doc: dep.doc, reader: codec, language, records, gaps } });
+  const observation = P.weave(h, { cell: "INS·Figure", kind: "observation", addr: `obs:${n}`, of: [held.id], body: { source, act, held: held.id, doc: dep.doc, reader: codec, language, records, gaps, ...(reading.noncommercial?.length ? { noncommercial: reading.noncommercial } : {}) } });   // the fruit of the poison tree: a reading that rests on something non-commercial says so (the reader's `noncommercial`), and what was seen through it says so too; what rests on this entry is worked out from the log (pharos taint)
   return { observation: observation.id, doc: dep.doc, sentences: sentences.length, admitted: dep.admitted, gaps: [...gaps, ...out.gaps].map((g) => g.gap) };
   } catch (e) {
     P.weave(h, { cell: "NUL·Figure", kind: "reading_failed", addr: `failed:${n}`, of: [held.id], body: { source, reader: codec ?? null, language: language ?? null, gap: "reading_failed", why: String(e?.message ?? e).slice(0, 400) } });
