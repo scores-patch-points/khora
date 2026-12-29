@@ -1,5 +1,5 @@
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { startlesOf, nextOne } from "./startle.mjs";
+import { startlesOf, nextOne, heardAgain } from "./startle.mjs";
 // made-up languages and weights: only the rule is tried here
 const weights = (rows) => ({ languages: ["a", "b", "c"], words: rows.map((p, i) => ({ at: [i * 2, i * 2 + 1], lp: p.map(Math.log) })) });
 const A = [0.9, 0.001, 0.001], B = [0.001, 0.5, 0.4];
@@ -33,4 +33,14 @@ test("one word does not carry the talk away, unless it is all but certain", () =
 });
 test("a talk that changes goes back to a language it has been in sooner than to one it has not", () => {
   const to = nextOne(["a", "b", "c"], [[{ language: "a", weight: 1 }], [{ language: "b", weight: 1 }]]); assert.ok(to[0] > 3.9 * to[2]); assert.equal(to[0], to[1]); assert.deepEqual(nextOne(["a", "b"]), [0.5, 0.5]);
+});
+test("a passage is weighed as one: a word that could be anybody's does not make it unsure", () => {
+  const name = [0.3, 0.3, 0.3], plain = [0.00001, 0.9, 0.00001], r = startlesOf(weights([name, plain]), { expected: "a", change: 0.05 }); const s = r.startles.at(-1);
+  assert.ok(!s || s.to[0].language === "b" && s.to[0].weight > 0.95);
+});
+test("a word this talk has said in a language is likelier that language again; a name is anybody's", () => {
+  const w = (name) => ({ languages: ["a", "b"], words: [{ form: "Is", name, lp: [-6, -4] }] }), past = [{ words: [{ form: "is" }, { form: "x" }], ends: [{ language: "a", weight: 1 }] }], [x] = heardAgain(w(0), past).words;
+  assert.ok(x.lp[0] > x.lp[1]); assert.deepEqual(heardAgain(w(0), []).words, w(0).words);
+  assert.deepEqual(heardAgain(w(0), [{ words: [{ form: "is" }], ends: [{ language: "b", weight: 0.7 }, { language: "a", weight: 0.3 }] }]).words, w(0).words);
+  const [y] = heardAgain(w(1), [{ words: [{ form: "is", name: 1 }], ends: [{ language: "a", weight: 1 }] }]).words; assert.ok(Math.abs(y.lp[0] - y.lp[1]) < 1);
 });
