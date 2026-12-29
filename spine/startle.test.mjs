@@ -1,5 +1,5 @@
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { startlesOf, nextOne, heardAgain } from "./startle.mjs";
+import { startlesOf, nextOne, heardAgain, wordless } from "./startle.mjs";
 // made-up languages and weights: only the rule is tried here
 const weights = (rows) => ({ languages: ["a", "b", "c"], words: rows.map((p, i) => ({ at: [i * 2, i * 2 + 1], lp: p.map(Math.log) })) });
 const A = [0.9, 0.001, 0.001], B = [0.001, 0.5, 0.4];
@@ -43,4 +43,8 @@ test("a word this talk has said in a language is likelier that language again; a
   assert.ok(x.lp[0] > x.lp[1]); assert.deepEqual(heardAgain(w(0), []).words, w(0).words);
   assert.deepEqual(heardAgain(w(0), [{ words: [{ form: "is" }], ends: [{ language: "b", weight: 0.7 }, { language: "a", weight: 0.3 }] }]).words, w(0).words);
   const [y] = heardAgain(w(1), [{ words: [{ form: "is", name: 1 }], ends: [{ language: "a", weight: 1 }] }]).words; assert.ok(Math.abs(y.lp[0] - y.lp[1]) < 1);
+});
+test("what costs more as words than as marks is no language's words, and says so", () => {
+  const say = (text, p) => { const words = []; let at = 0; for (const w of text.split(" ")) { words.push({ at: [at, at + w.length], lp: [Math.log(p), Math.log(p / 10)] }); at += w.length + 1; } return wordless(text, { languages: ["a", "b"], words }); };
+  assert.equal(say("the cat sat on the mat", 1e-3), false); assert.equal(say("qwzjx kvmpt lrgbq zzxkw", 1e-14), true); assert.equal(wordless("12 14", { languages: ["a"], words: [] }), false);
 });

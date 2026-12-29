@@ -9,11 +9,14 @@
 // `met`: how likely each language was before the saying's first word, so that what the words themselves said can be told from what was expected.
 // `ends`: how likely each language is after the saying's last word (2026-12-29). The next saying starts from all of it, not from the likeliest alone: "Anna met Karl." is as good
 // Dutch as English, and a talk that began there was held to be Dutch. SHE IS STARTLED ONLY OUT OF WHAT SHE HELD: with no language over half, the next words settle it and nothing is broken.
-// THE ONE HAND-SET NUMBER: before anything is on the log a change is expected once in PRIOR words; every word and startle on the log then moves it.
+// WHAT IS NO LANGUAGE'S WORDS TEACHES NOTHING OF WHAT THE TALK IS IN (2026-12-29). A cipher's letters look a little like some language's, and the next saying was read as that one. Where the words of a saying, by the
+// likeliest language's own price of them, cost over WORDLESS bits more than its letters each by their own number, the entry says `no_words`, and neither its languages nor its words are carried on.
+// THE ONE HAND-SET NUMBER of the changes: before anything is on the log a change is expected once in PRIOR words; every word and startle on the log then moves it.
 export const PRIOR = Object.freeze({ changes: 1, words: 20 });
 export const HELD = 0.5; // she is reading a language when it has more weight than all the others together
 
 export const SETTLED = 0.95; // as sure as Penelope asks to be before she calls (language-held.mjs)
+export const WORDLESS = 20; // DECLARED: bits, a million to one. Of 2100 ordinary sentences in 14 languages 6 or fewer cost so much; the ciphers and junk tried cost 38 to 265
 export const KINDS = Object.freeze({ "khora.startle": "SIG·Figure", "khora.language_heard": "SIG·Ground" });
 
 const sum = (a) => a.reduce((x, y) => x + y, 0), top = (a) => a.indexOf(Math.max(...a)), norm = (a) => { const s = sum(a); return a.map((x) => x / s); };
@@ -86,13 +89,20 @@ export function startlesOf({ languages, words }, { expected = null, change, used
   return { before: languages[opening], ends_in: ends[0].language, ends, met, startles };
 }
 
+/** wordless(text, weights) → whether the saying's words cost over WORDLESS bits more than its symbols, each by how often it has come so far; what stands in no word is priced as a symbol */
+export function wordless(text, { languages, words }) {
+  if (!words?.length || !words.every((w) => w.at && w.lp)) return false; const cs = [...text], K = new Set(cs).size, n = new Map(); let at = 0, all = 0, rest = 0;
+  cs.forEach((c, i) => { const v = n.get(c) ?? 0, b = -Math.log2((v + 0.5) / (i + K / 2)); n.set(c, v + 1); all += b; if (c !== " " && !words.some((w) => w.at[0] <= at && at < w.at[1])) rest += b; at += c.length; });
+  return -Math.max(...languages.map((_, j) => sum(words.map((w) => w.lp[j])))) / Math.LN2 + rest - all > WORDLESS;
+}
+
 /** startleSaying({ P, h, saying }) → how many startles were written. h: her log, open. Run again it adds nothing. */
 export function startleSaying({ P, h, saying }) {
   const all = P.entries(h), s = all.find((e) => e.id === saying && e.kind === "instance.saying"); if (!s) throw new Error("no such saying on the log (instance.saying)");
   if (all.some((e) => e.kind === "khora.language_heard" && e.body.saying === saying)) return 0;
   const heard = all.findLast((e) => e.kind === "panini.word_weights" && e.body.saying === saying); if (!heard) throw new Error("the reader's weights for this saying's words are not on the log");
   const bytes = P.getBlob(h, heard.body.weights); if (!bytes) throw new Error("the weights of this saying's words are not in the log");
-  const weights = JSON.parse(bytes.toString("utf8")), source = s.body.source, before = all.filter((e) => e.kind === "khora.language_heard" && e.body.source === source);
+  const weights = JSON.parse(bytes.toString("utf8")), source = s.body.source, before = all.filter((e) => e.kind === "khora.language_heard" && e.body.source === source && !e.body.no_words);
   const words = sum(before.map((e) => e.body.words)), changes = sum(before.map((e) => e.body.startles)), change = (PRIOR.changes + changes) / (PRIOR.words + words);
   const local = heard.body.local ? [[{ language: heard.body.local, weight: 1 }]] : [], used = [...local, ...before.map((e) => e.body.ends ?? [{ language: e.body.ends_in, weight: 1 }])];
   const past = before.flatMap((e) => { const w = all.find((x) => x.kind === "panini.word_weights" && x.body.saying === e.body.saying), b = w && P.getBlob(h, w.body.weights); return b ? [{ words: JSON.parse(b.toString("utf8")).words, ends: e.body.ends ?? [{ language: e.body.ends_in, weight: 1 }] }] : []; });
@@ -100,6 +110,6 @@ export function startleSaying({ P, h, saying }) {
   for (const [name, cell] of Object.entries(KINDS)) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   const fresh = r.startles.filter((x) => !x.back && !x.unsettled);
   r.startles.forEach((x, i) => P.weave(h, { cell: KINDS["khora.startle"], kind: "khora.startle", addr: `startle:${saying}:${i}`, of: [saying, heard.id], body: { saying, source, who: s.body.who ?? null, ...x, text: s.body.text.slice(x.at[0], x.at[1]) } }));
-  P.weave(h, { cell: KINDS["khora.language_heard"], kind: "khora.language_heard", addr: `language_heard:${saying}`, of: [saying, heard.id], body: { saying, source, before: r.before, ends_in: r.ends_in, ends: r.ends, ...(r.met ? { met: r.met } : {}), change: +change.toFixed(5), words: weights.words.length, startles: fresh.length } });
+  P.weave(h, { cell: KINDS["khora.language_heard"], kind: "khora.language_heard", addr: `language_heard:${saying}`, of: [saying, heard.id], body: { saying, source, before: r.before, ends_in: r.ends_in, ends: r.ends, ...(r.met ? { met: r.met } : {}), change: +change.toFixed(5), words: weights.words.length, startles: fresh.length, ...(wordless(s.body.text, weights) ? { no_words: true } : {}) } });
   return fresh.length;
 }
