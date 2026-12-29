@@ -8,7 +8,7 @@ test("an observation made through a non-commercial reading says so, with what th
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "khora-taint-")); try {
     await perceive({ ...said, dir, admitter: ownRule("eng"), pharos: P, reading: { eot: [eot("dog", "sleep")], gaps: [], noncommercial: NC } }); await perceive({ ...said, text: "cats sleep", dir, admitter: ownRule("eng"), pharos: P, reading: { eot: [eot("cat", "sleep")], gaps: [] } });
     const all = P.entries(P.open("reading", { dir, writer: "looker", members: false })), O = all.filter((e) => e.kind === "observation"), T = P.tainted(all); assert.equal(O.length, 2);
-    assert.deepEqual(O[0].body.noncommercial, NC); assert.equal("noncommercial" in O[1].body, false); assert.equal(T.has(O[0].id), true); assert.equal(T.has(O[1].id), false);
+    assert.deepEqual(O[0].body.terms, NC); assert.equal("terms" in O[1].body, false); assert.equal(T.has(O[0].id), true); assert.equal(T.has(O[1].id), false);
     assert.deepEqual(P.usable(all, "commercial").filter((e) => e.kind === "observation").map((e) => e.id), [O[1].id]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -24,5 +24,11 @@ test("commercial mode: nothing is seen through a non-commercial reading; what is
     await assert.rejects(perceive({ ...said, dir, admitter: ownRule("eng"), pharos: P, reading: { eot: [eot("dog", "sleep")], gaps: [], noncommercial: NC } }), /left out in commercial mode: the reading rests on tables\/nc\/long-endings\.json/); // regex-ok: our own message
     await perceive({ ...said, text: "cats sleep", dir, admitter: ownRule("eng"), pharos: P, reading: { eot: [eot("cat", "sleep")], gaps: [] } });
     const all = P.entries(P.open("reading", { dir, writer: "looker", members: false })); assert.equal(all.filter((e) => e.kind === "observation").length, 1); const f = all.filter((e) => e.kind === "reading_failed"); assert.equal(f.length, 1); assert.match(f[0].body.why, /left out in commercial mode/); // regex-ok: our own message
+  } finally { if (was == null) delete process.env.PHAROS_MODE; else process.env.PHAROS_MODE = was; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test("a reading bound only by open terms is seen in both modes, and what was seen owes its credit", needs, async () => {
+  if (typeof P.credits !== "function") return; const dir = fs.mkdtempSync(path.join(os.tmpdir(), "khora-terms-")), was = process.env.PHAROS_MODE, open = [{ what: "codec learned from UD_Turkish-Penn", licence: "CC BY-SA 4.0", sha256: "10b9", credit: { publisher: "Universal Dependencies", url: "https://github.com/UniversalDependencies/UD_Turkish-Penn" } }];
+  try { process.env.PHAROS_MODE = "commercial"; await perceive({ ...said, dir, admitter: ownRule("eng"), pharos: P, reading: { eot: [eot("dog", "sleep")], gaps: [], terms: open } });
+    const all = P.entries(P.open("reading", { dir, writer: "looker", members: false })), o = all.find((e) => e.kind === "observation"); assert.ok(o); assert.equal(P.credits(all, o.id)[0].credit.url, open[0].credit.url); assert.equal(P.usable(all, "commercial").some((e) => e.id === o.id), true);
   } finally { if (was == null) delete process.env.PHAROS_MODE; else process.env.PHAROS_MODE = was; fs.rmSync(dir, { recursive: true, force: true }); }
 });

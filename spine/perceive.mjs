@@ -26,7 +26,7 @@ export function rowsFromEot(record) {
  *    from                 the ids of the log entries this text came from (a read the reader put on the log): the text held rests on them, so whoever reads the log can
  *                         go from her record back to the read it was made of
  *    pharos               the log library, when the caller hands it in (else record.mjs takes it from the environment)
- *    reading              what the reader wrote of this text, taken off the log: { eot, gaps, noncommercial? }, or { failed }, what it said when it stopped
+ *    reading              what the reader wrote of this text, taken off the log: { eot, gaps, terms? }, or { failed }, what it said when it stopped
  *    codec                the name and hash of the parser it read with
  *    admitter             admit.mjs::admitterFor's answer */
 export async function perceive({ dir, text, source, language, reading, codec, admitter, pharos, act = "statement", from = null }) {
@@ -39,14 +39,14 @@ export async function perceive({ dir, text, source, language, reading, codec, ad
   if (reading.failed) throw new Error(reading.failed);
   // THE FRUIT OF THE POISON TREE, in commercial mode (pharos taint): a reading that rests on something non-commercial, by its own word or because the reader's entries it came from do, is left
   // out. Nothing is seen through it; what is written is that it could not be read, and why. In non-commercial mode, the default, it is seen and says so (below).
-  if (typeof P.mode === "function" && P.mode() === "commercial") { const T = from?.length && typeof P.tainted === "function" ? P.tainted(P.entries(h)) : new Map(), why = [...(reading.noncommercial ?? []), ...(from ?? []).flatMap((id) => T.get(id) ?? [])];
+  if (typeof P.mode === "function" && P.mode() === "commercial") { const open = (x) => (typeof P.allows === "function" ? P.allows(x.licence) === "open" : false), B = from?.length && typeof (P.bound ?? P.tainted) === "function" ? (P.bound ?? P.tainted)(P.entries(h)) : new Map(), why = [...(reading.terms ?? reading.noncommercial ?? []), ...(from ?? []).flatMap((id) => B.get(id) ?? [])].filter((x) => !open(x));
     if (why.length) throw new Error(`left out in commercial mode: the reading rests on ${[...new Set(why.map((x) => x.what))].join(", ")}`); }
   const records = (reading.eot ?? []).map((r) => ({ ...r, source })), gaps = [...(reading.gaps ?? [])];
   const sentences = records.map((r, order) => ({ order, text: r.surface.text, rows: rowsFromEot(r) }));
   if (sentences.length) P.scope?.(docOf(sentences)); // a door that reads by document is told which, now that the read has named it
   const out = sentences.length ? admitter.admit(sentences) : { mentions: [], gaps: [{ gap: "no_eot" }] };
   const dep = sentences.length ? depositAdmission(log, { sentences, parser: codec, mentions: out.mentions, gaps: out.gaps, source, habit: admitter.habit }) : { doc: null, admitted: 0 };
-  const observation = P.weave(h, { cell: "INS·Figure", kind: "observation", addr: `obs:${n}`, of: [held.id], body: { source, act, held: held.id, doc: dep.doc, reader: codec, language, records, gaps, ...(reading.noncommercial?.length ? { noncommercial: reading.noncommercial } : {}) } });   // the fruit of the poison tree: a reading that rests on something non-commercial says so (the reader's `noncommercial`), and what was seen through it says so too; what rests on this entry is worked out from the log (pharos taint)
+  const observation = P.weave(h, { cell: "INS·Figure", kind: "observation", addr: `obs:${n}`, of: [held.id], body: { source, act, held: held.id, doc: dep.doc, reader: codec, language, records, gaps, ...(reading.terms?.length ? { terms: reading.terms } : reading.noncommercial?.length ? { terms: reading.noncommercial } : {}) } });   // bound by terms: a reading says what it rests on (the reader's `terms`: licence, credit, source hash), and what was seen through it says the same; what rests on this entry is worked out from the log (pharos lib/terms.mjs)
   return { observation: observation.id, doc: dep.doc, sentences: sentences.length, admitted: dep.admitted, gaps: [...gaps, ...out.gaps].map((g) => g.gap) };
   } catch (e) {
     P.weave(h, { cell: "NUL·Figure", kind: "reading_failed", addr: `failed:${n}`, of: [held.id], body: { source, reader: codec ?? null, language: language ?? null, gap: "reading_failed", why: String(e?.message ?? e).slice(0, 400) } });
