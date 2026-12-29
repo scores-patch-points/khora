@@ -37,6 +37,10 @@ export async function perceive({ dir, text, source, language, reading, codec, ad
   const held = P.weave(h, { cell: "NUL·Ground", kind: "held_text", addr: `held:${n}`, body: { source, blob: P.putBlob(h, bytes), bytes: bytes.length }, ...(from?.length ? { of: [...from] } : {}) });
   try {
   if (reading.failed) throw new Error(reading.failed);
+  // THE FRUIT OF THE POISON TREE, in commercial mode (pharos taint): a reading that rests on something non-commercial, by its own word or because the reader's entries it came from do, is left
+  // out. Nothing is seen through it; what is written is that it could not be read, and why. In non-commercial mode, the default, it is seen and says so (below).
+  if (typeof P.mode === "function" && P.mode() === "commercial") { const T = from?.length && typeof P.tainted === "function" ? P.tainted(P.entries(h)) : new Map(), why = [...(reading.noncommercial ?? []), ...(from ?? []).flatMap((id) => T.get(id) ?? [])];
+    if (why.length) throw new Error(`left out in commercial mode: the reading rests on ${[...new Set(why.map((x) => x.what))].join(", ")}`); }
   const records = (reading.eot ?? []).map((r) => ({ ...r, source })), gaps = [...(reading.gaps ?? [])];
   const sentences = records.map((r, order) => ({ order, text: r.surface.text, rows: rowsFromEot(r) }));
   if (sentences.length) P.scope?.(docOf(sentences)); // a door that reads by document is told which, now that the read has named it

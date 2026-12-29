@@ -19,3 +19,10 @@ test("an observation of a text that came from a reading on the log rests on that
     const all = P.entries(P.open("reading", { dir, writer: "looker", members: false })), o = all.find((e) => e.kind === "observation"); assert.equal(P.tainted(all).get(o.id)?.[0].at, read.id, "the reason is the reading's, found through what the text rests on");
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+test("commercial mode: nothing is seen through a non-commercial reading; what is written is that it could not be read, and why; a clean reading is seen", needs, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "khora-taint-")), was = process.env.PHAROS_MODE; process.env.PHAROS_MODE = "commercial"; try {
+    await assert.rejects(perceive({ ...said, dir, admitter: ownRule("eng"), pharos: P, reading: { eot: [eot("dog", "sleep")], gaps: [], noncommercial: NC } }), /left out in commercial mode: the reading rests on tables\/nc\/long-endings\.json/); // regex-ok: our own message
+    await perceive({ ...said, text: "cats sleep", dir, admitter: ownRule("eng"), pharos: P, reading: { eot: [eot("cat", "sleep")], gaps: [] } });
+    const all = P.entries(P.open("reading", { dir, writer: "looker", members: false })); assert.equal(all.filter((e) => e.kind === "observation").length, 1); const f = all.filter((e) => e.kind === "reading_failed"); assert.equal(f.length, 1); assert.match(f[0].body.why, /left out in commercial mode/); // regex-ok: our own message
+  } finally { if (was == null) delete process.env.PHAROS_MODE; else process.env.PHAROS_MODE = was; fs.rmSync(dir, { recursive: true, force: true }); }
+});
