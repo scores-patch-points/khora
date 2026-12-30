@@ -11,8 +11,13 @@
 // Dutch as English, and a talk that began there was held to be Dutch. SHE IS STARTLED ONLY OUT OF WHAT SHE HELD: with no language over half, the next words settle it and nothing is broken.
 // WHAT IS NO LANGUAGE'S WORDS TEACHES NOTHING OF WHAT THE TALK IS IN (2026-12-29). A cipher's letters look a little like some language's, and the next saying was read as that one. Where the words of a saying, by the
 // likeliest language's own price of them, cost over WORDLESS bits more than its letters each by their own number, the entry says `no_words`, and neither its languages nor its words are carried on.
-// THE ONE HAND-SET NUMBER of the changes: before anything is on the log a change is expected once in PRIOR words; every word and startle on the log then moves it.
+// ANY STRETCH IS IN ONE LANGUAGE (owner, 2026-12-30: "we need to assume things are in one language at a time"). What is heard goes on in the language it was in; a change is to one other language for a whole
+// stretch, and its words together must outweigh what a change costs. That cost is COUNTED (INSIDE): in the open trees of 43 languages, 7.58 million words, a run of two foreign words or more begins at one word in
+// 461 that open a sentence or stand after a mark, and at one in 1,835 elsewhere. A foreign word alone (14,098 of them) is a loan or a name and no change: a stretch has two words or more, unless the saying has only one.
+//   The talk's own changes then move the count.
+// TYPED GAP, one number set by hand: between two sayings a change is expected once in PRIOR words before anything is on the log (no open talk in several languages was at hand to count it from).
 export const PRIOR = Object.freeze({ changes: 1, words: 20 });
+export const INSIDE = Object.freeze({ open: 461, elsewhere: 1835 });
 export const HELD = 0.5; // she is reading a language when it has more weight than all the others together
 
 export const SETTLED = 0.95; // as sure as Penelope asks to be before she calls (language-held.mjs)
@@ -28,18 +33,23 @@ export function nextOne(languages, used = []) {
   return norm(languages.map((l) => (n.get(l) ?? 0) + 1 / languages.length));
 }
 
-/** posteriors(lps, start, change, to) → for each word the weight of each language, given all the words. to: where a change goes (nextOne) */
-export function posteriors(lps, start, change, to = start.map(() => 1 / start.length)) {
-  const K = start.length;
+/** opensAt(text, words) → the same words, each saying whether it opens: the first, or with a mark between it and the word before */
+export const opensAt = (text, words) => words.map((w, i) => (!i || !w.at || /\p{P}/u.test(text.slice(words[i - 1].at[1], w.at[0])) ? { ...w, opens: true } : w)); // regex-ok: punctuation of any script
+
+/** posteriors(lps, start, cost, to) → for each word the weight of each language, given all the words, any stretch being in one language and of two words or more. start: { stays, comes }, for each language how likely
+ *  the saying goes on in it, and how likely it comes to it here. cost: how likely a change is before each word. to: where a change goes (nextOne).
+ *  Two states for a language: just come to (the next word is in it too), and in it */
+export function posteriors(lps, start, cost, to = start.stays.map(() => 1 / start.stays.length)) {
+  const K = start.stays.length, N = lps.length, one = N === 1, zero = new Array(K).fill(0);
   const emit = lps.map((lp) => { const m = Math.max(...lp); return lp.map((x) => Math.exp(x - m)); }); // the same scale for every language of one word
-  const move = (v) => { const all = sum(v); return v.map((x, i) => x * (1 - change) + all * change * to[i]); }, back = (v) => { const all = sum(v.map((x, i) => x * to[i])); return v.map((x) => x * (1 - change) + change * all); };
-  const fwd = [], bwd = new Array(lps.length);
-  emit.forEach((e, t) => fwd.push(norm((t ? move(fwd[t - 1]) : start).map((p, i) => p * e[i]))));
-  for (let t = lps.length - 1; t >= 0; t--) bwd[t] = t === lps.length - 1 ? new Array(K).fill(1) : norm(back(emit[t + 1].map((e, i) => e * bwd[t + 1][i])));
-  const each = fwd.map((f, t) => norm(f.map((x, i) => x * bwd[t][i])));
+  const F = [], B = new Array(N), scaled = (a, b) => { const all = sum(a) + sum(b); return [a.map((x) => x / all), b.map((x) => x / all)]; };
+  emit.forEach((e, t) => { if (!t) { F.push(scaled(start.stays.map((p, i) => p * e[i]), start.comes.map((p, i) => p * e[i]))); return; } const [s, c] = F[t - 1], all = sum(s) * cost[t]; F.push(scaled(s.map((x, i) => (x * (1 - cost[t]) + c[i]) * e[i]), to.map((p, i) => all * p * e[i]))); });
+  B[N - 1] = [new Array(K).fill(1), one ? new Array(K).fill(1) : zero];
+  for (let t = N - 2; t >= 0; t--) { const e = emit[t + 1], [s, c] = B[t + 1], come = cost[t + 1] * sum(to.map((p, i) => p * e[i] * c[i])), on = e.map((x, i) => x * s[i]); B[t] = scaled(on.map((x) => x * (1 - cost[t + 1]) + come), on); }
+  const each = F.map(([s, c], t) => norm(s.map((x, i) => x * B[t][0][i] + c[i] * B[t][1][i])));
   /** the words a..b taken as one passage in one language: what led to it, all of its words together, what came after. An average over its words would let a name that could be anybody's
    *  ("Tom") make a plain passage look unsure */
-  each.passage = (a, b) => { const from = a ? move(fwd[a - 1]) : start, l = from.map((x, i) => Math.log(x) + sum(lps.slice(a, b + 1).map((w) => w[i])) + Math.log(bwd[b][i])), m = Math.max(...l); return norm(l.map((x) => Math.exp(x - m))); };
+  each.passage = (a, b) => { const from = a ? F[a - 1][0].map((x, i, S) => x * (1 - cost[a]) + F[a - 1][1][i] + sum(S) * cost[a] * to[i]) : start.stays.map((x, i) => x + start.comes[i]), l = from.map((x, i) => Math.log(x) + sum(lps.slice(a, b + 1).map((w) => w[i])) + Math.log(B[b][0][i])), m = Math.max(...l); return norm(l.map((x) => Math.exp(x - m))); };
   return each;
 }
 
@@ -60,17 +70,18 @@ export function heardAgain({ languages, words }, past = []) {
 
 /** startlesOf({ languages, words }, { expected, change }) → { before, ends_in, ends, startles: [{ at, from, to, surely, back }] }
  *  expected: null, a language, or [{ language, weight }] as `ends` gives it; what is missing of the whole weight is shared by every language alike.
+ *  change: how likely the language changes between two sayings; within one it is INSIDE's count, moved by the talk's own: heardWords words so far, with `inside` changes in the middle of a saying
  *  heard: false when nothing has been heard yet and `expected` is only the device's language: it leans the first saying and cannot be broken */
-export function startlesOf({ languages, words }, { expected = null, change, used = [], line = HELD, heard = true }) {
+export function startlesOf({ languages, words }, { expected = null, change, used = [], line = HELD, heard = true, heardWords = 0, inside = 0 }) {
   const given = Array.isArray(expected) ? expected : expected ? [{ language: expected, weight: 1 }] : [], likeliest = given[0]?.language ?? null;
   if (!words.length || !languages.length) return { before: likeliest, ends_in: likeliest, ends: given, startles: [] };
   const K = languages.length, by = new Map(given.map((x) => [x.language, x.weight])), known = languages.map((l) => by.get(l) ?? 0), all = sum(known), rest = Math.max(0, 1 - all) / K, p = norm(known.map((x) => x + rest));
-  const to = nextOne(languages, used), start = p.map((x, i) => x * (1 - change) + change * to[i]), held = heard && Math.max(...p) > line ? top(p) : -1;
-  const G = posteriors(words.map((w) => w.lp), start, change, to), mean = (g) => languages.map((_, i) => sum(g.map((x) => x[i])) / g.length);
+  const to = nextOne(languages, used), stays = p.map((x) => x * (1 - change)), comes = to.map((x) => x * change), start = stays.map((x, i) => x + comes[i]), cost = words.map((w) => (1 + inside) / ((w.opens ? INSIDE.open : INSIDE.elsewhere) + heardWords)), held = heard && Math.max(...p) > line ? top(p) : -1;
+  const G = posteriors(words.map((w) => w.lp), { stays, comes }, cost, to), mean = (g) => languages.map((_, i) => sum(g.map((x) => x[i])) / g.length);
   const weighed = (w) => languages.map((language, i) => ({ language, weight: +w[i].toFixed(4) })).sort((a, b) => b.weight - a.weight || a.language.localeCompare(b.language));
   const first = held >= 0 ? 0 : G.findIndex((g) => Math.max(...g) > 0.5), opening = held >= 0 ? held : first < 0 ? top(mean(G)) : top(G[first]), startles = []; let reading = opening, run = [];
   const close = () => {
-    if (!run.length) return; const g = run.map((t) => G[t]), w = G.passage(run[0], run.at(-1)), now = top(w);
+    if (!run.length) return; if (run.length === 1 && words.length > 1) { run = []; return; } /* a word alone is a loan or a name */ const g = run.map((t) => G[t]), w = G.passage(run[0], run.at(-1)), now = top(w);
     startles.push({ at: [words[run[0]].at[0], words[run.at(-1)].at[1]], from: languages[reading], to: weighed(w),
       surely: +(sum(g.map((x) => 1 - x[reading])) / g.length).toFixed(4), back: now === opening && reading !== opening });
     reading = now; run = [];
@@ -86,14 +97,17 @@ export function startlesOf({ languages, words }, { expected = null, change, used
   const over = G.passage(0, words.length - 1); if (!startles.length && words.length > 1 && Math.max(...over) < SETTLED) startles.push({ at: [words[0].at[0], words.at(-1).at[1]], from: languages[top(over)], to: weighed(over), surely: +(1 - Math.max(...over)).toFixed(4), back: false, unsettled: true });
   const ends = languages.map((language, i) => ({ language, weight: +G.at(-1)[i].toFixed(4) })).filter((x) => x.weight > 0).sort((a, b) => b.weight - a.weight || a.language.localeCompare(b.language));
   const met = languages.map((language, i) => ({ language, weight: +start[i].toFixed(6) })).filter((x) => x.weight > 0);
-  return { before: languages[opening], ends_in: ends[0].language, ends, met, startles };
+  // what the words are worth, each stretch in the language it is in and every change paid for
+  const tops = G.map(top), price = sum(tops.map((l, t) => words[t].lp[l] + (t && l !== tops[t - 1] ? Math.log(cost[t] * to[l]) : 0)));
+  return { before: languages[opening], ends_in: ends[0].language, ends, met, startles, price };
 }
 
-/** wordless(text, weights) → whether the saying's words cost over WORDLESS bits more than its symbols, each by how often it has come so far; what stands in no word is priced as a symbol */
-export function wordless(text, { languages, words }) {
+/** wordless(text, weights, price) → whether the saying's words cost over WORDLESS bits more than its symbols, each by how often it has come so far; what stands in no word is priced as a symbol.
+ *  price: what the words are worth stretch by stretch (startlesOf), so that a saying in several languages, one after another, is not taken for no language's */
+export function wordless(text, { languages, words }, price = -Infinity) {
   if (!words?.length || !words.every((w) => w.at && w.lp)) return false; const cs = [...text], K = new Set(cs).size, n = new Map(); let at = 0, all = 0, rest = 0;
   cs.forEach((c, i) => { const v = n.get(c) ?? 0, b = -Math.log2((v + 0.5) / (i + K / 2)); n.set(c, v + 1); all += b; if (c !== " " && !words.some((w) => w.at[0] <= at && at < w.at[1])) rest += b; at += c.length; });
-  return -Math.max(...languages.map((_, j) => sum(words.map((w) => w.lp[j])))) / Math.LN2 + rest - all > WORDLESS;
+  return -Math.max(price, ...languages.map((_, j) => sum(words.map((w) => w.lp[j])))) / Math.LN2 + rest - all > WORDLESS;
 }
 
 /** startleSaying({ P, h, saying }) → how many startles were written. h: her log, open. Run again it adds nothing. */
@@ -106,10 +120,10 @@ export function startleSaying({ P, h, saying }) {
   const words = sum(before.map((e) => e.body.words)), changes = sum(before.map((e) => e.body.startles)), change = (PRIOR.changes + changes) / (PRIOR.words + words);
   const local = heard.body.local ? [[{ language: heard.body.local, weight: 1 }]] : [], used = [...local, ...before.map((e) => e.body.ends ?? [{ language: e.body.ends_in, weight: 1 }])];
   const past = before.flatMap((e) => { const w = all.find((x) => x.kind === "panini.word_weights" && x.body.saying === e.body.saying), b = w && P.getBlob(h, w.body.weights); return b ? [{ words: JSON.parse(b.toString("utf8")).words, ends: e.body.ends ?? [{ language: e.body.ends_in, weight: 1 }] }] : []; });
-  const r = startlesOf(heardAgain(weights, past), { used, expected: before.length ? before.at(-1).body.ends ?? before.at(-1).body.ends_in : heard.body.local ?? null, change, heard: !!before.length });
+  const r = startlesOf(heardAgain({ ...weights, words: opensAt(s.body.text, weights.words) }, past), { heardWords: words, inside: sum(before.map((e) => e.body.inside ?? 0)), used, expected: before.length ? before.at(-1).body.ends ?? before.at(-1).body.ends_in : heard.body.local ?? null, change, heard: !!before.length });
   for (const [name, cell] of Object.entries(KINDS)) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
-  const fresh = r.startles.filter((x) => !x.back && !x.unsettled);
+  const fresh = r.startles.filter((x) => !x.back && !x.unsettled), inside = fresh.filter((x) => x.at[0] > (weights.words[0]?.at[0] ?? 0)).length;
   r.startles.forEach((x, i) => P.weave(h, { cell: KINDS["khora.startle"], kind: "khora.startle", addr: `startle:${saying}:${i}`, of: [saying, heard.id], body: { saying, source, who: s.body.who ?? null, ...x, text: s.body.text.slice(x.at[0], x.at[1]) } }));
-  P.weave(h, { cell: KINDS["khora.language_heard"], kind: "khora.language_heard", addr: `language_heard:${saying}`, of: [saying, heard.id], body: { saying, source, before: r.before, ends_in: r.ends_in, ends: r.ends, ...(r.met ? { met: r.met } : {}), change: +change.toFixed(5), words: weights.words.length, startles: fresh.length, ...(wordless(s.body.text, weights) ? { no_words: true } : {}) } });
+  P.weave(h, { cell: KINDS["khora.language_heard"], kind: "khora.language_heard", addr: `language_heard:${saying}`, of: [saying, heard.id], body: { saying, source, before: r.before, ends_in: r.ends_in, ends: r.ends, ...(r.met ? { met: r.met } : {}), change: +change.toFixed(5), words: weights.words.length, startles: fresh.length, ...(inside ? { inside } : {}), ...(wordless(s.body.text, weights, r.price) ? { no_words: true } : {}) } });
   return fresh.length;
 }

@@ -48,3 +48,12 @@ test("what costs more as words than as marks is no language's words, and says so
   const say = (text, p) => { const words = []; let at = 0; for (const w of text.split(" ")) { words.push({ at: [at, at + w.length], lp: [Math.log(p), Math.log(p / 10)] }); at += w.length + 1; } return wordless(text, { languages: ["a", "b"], words }); };
   assert.equal(say("the cat sat on the mat", 1e-3), false); assert.equal(say("qwzjx kvmpt lrgbq zzxkw", 1e-14), true); assert.equal(wordless("12 14", { languages: ["a"], words: [] }), false);
 });
+test("a word alone is a loan wherever it stands, first or last; two together may be a change; what a change costs is less after a mark", () => {
+  const S = [0.0001, 0.9, 0.0001], real = (r) => r.startles.filter((x) => !x.unsettled).length, on = { expected: "a", change: 0.05 };
+  assert.equal(real(startlesOf(weights([S, A, A, A]), on)), 0); assert.equal(real(startlesOf(weights([A, A, A, S]), on)), 0); assert.equal(real(startlesOf(weights([A, A, S, S]), on)), 1); assert.equal(startlesOf(weights([A, A, A, S]), on).ends_in, "a");
+  const near = [0.1, 0.9, 0.0001], open = weights([A, A, near, near, near]); assert.equal(startlesOf(open, on).ends_in, "a"); open.words[2].opens = true; assert.ok(startlesOf(open, on).ends.find((x) => x.language === "b").weight > startlesOf(weights([A, A, near, near, near]), on).ends.find((x) => x.language === "b").weight);
+});
+test("a saying in two languages, one after the other, is worth what each stretch is worth in its own, and is not taken for no language's", () => {
+  const text = "wabo kise wabo kise wabo kise wabo kise", words = text.split(" ").map((w, i) => ({ at: [i * 5, i * 5 + 4], lp: (i < 4 ? [1e-3, 1e-14] : [1e-14, 1e-3]).map(Math.log) })), W = { languages: ["a", "b"], words }, r = startlesOf(W, { expected: "a", change: 0.05 });
+  assert.equal(wordless(text, W), true); assert.equal(wordless(text, W, r.price), false);
+});
