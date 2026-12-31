@@ -1,5 +1,5 @@
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { startlesOf, nextOne, heardAgain, wordless } from "./startle.mjs";
+import { startlesOf, nextOne, heardAgain, wordless, weighedAgain, startleSaying } from "./startle.mjs";
 // made-up languages and weights: only the rule is tried here
 const weights = (rows) => ({ languages: ["a", "b", "c"], words: rows.map((p, i) => ({ at: [i * 2, i * 2 + 1], lp: p.map(Math.log) })) });
 const A = [0.9, 0.001, 0.001], B = [0.001, 0.5, 0.4];
@@ -56,4 +56,16 @@ test("a word alone is a loan wherever it stands, first or last; two together may
 test("a saying in two languages, one after the other, is worth what each stretch is worth in its own, and is not taken for no language's", () => {
   const text = "wabo kise wabo kise wabo kise wabo kise", words = text.split(" ").map((w, i) => ({ at: [i * 5, i * 5 + 4], lp: (i < 4 ? [1e-3, 1e-14] : [1e-14, 1e-3]).map(Math.log) })), W = { languages: ["a", "b"], words }, r = startlesOf(W, { expected: "a", change: 0.05 });
   assert.equal(wordless(text, W), true); assert.equal(wordless(text, W, r.price), false);
+});
+test("an opening taken for one language is weighed again when what follows is plainly another", () => {
+  const X = [0.5, 0.3, 0.1], b = [0.001, 0.9, 0.001], first = weights([X, X]), alone = weighedAgain([first], { change: 0.05 })[0], after = weighedAgain([first, weights([b, b])], { change: 0.05 })[0];
+  assert.equal(alone[0].language, "a"); assert.equal(after[0].language, "b"); assert.ok(after[0].weight > 0.8);
+  assert.equal(weighedAgain([weights([A, A, A]), weights([b, b, b])], { change: 0.05 })[0][0].language, "a", "what was plain stays as it was: a talk may turn");
+});
+test("it is written once, on the passage, and an opening never in doubt gets its startle then", () => {
+  const talk = (rows) => { const es = [], blobs = new Map(), P = { entries: () => es, getBlob: (_, k) => blobs.get(k), hasKind: (_, k) => es.some((e) => e.kind === "kind" && e.body.name === k), weave: (_, e) => { const x = { id: `e${es.length}`, ...e }; es.push(x); return x; } };
+    rows.forEach((r, i) => { const w = weights(r); blobs.set(`w${i}`, Buffer.from(JSON.stringify(w))); es.push({ id: `s${i}`, kind: "instance.saying", body: { source: "x", text: "a b c d e f" } }, { id: `h${i}`, kind: "panini.word_weights", body: { saying: `s${i}`, weights: `w${i}` } }); startleSaying({ P, h: {}, saying: `s${i}` }); }); return es; };
+  const b = [0.001, 0.9, 0.001], sure = [0.9, 0.12, 0.001], es = talk([[sure, sure], [b, b, b], [b, b, b]]), again = es.filter((e) => e.kind === "khora.weighed_again");
+  assert.equal(again.length, 1); const st = es.find((e) => e.id === again[0].body.startle); assert.equal(st.body.saying, "s0"); assert.equal(st.body.again, again[0].body.saying); assert.equal(st.body.from, "a"); assert.ok(again[0].body.to.find((x) => x.language === "b").weight >= 0.05);
+  assert.equal(talk([[A, A, A], [A, A]]).filter((e) => e.kind === "khora.weighed_again").length, 0);
 });

@@ -6,6 +6,9 @@
 //     `unsettled`: nothing was broken, but no language has SETTLED of the weight over the whole saying ("Lucas canta." is Spanish, Portuguese and Catalan): it is kept open in the
 //     same way, every reading with its weight, and what is said next may settle it. It is not counted as a change.
 //   khora.language_heard  (SIG·Ground) { saying, source, before, ends_in, ends, met, change, startles }   one for each saying: what she is reading now, for the next one
+//   khora.weighed_again   (SIG·Figure) { saying, startle, to: [{ language, weight }] }   (2026-12-31) an earlier passage, weighed again now that `saying` was heard, may be in a language it was hardly thought to
+//     be in when it was met: "Clara singt." opens a talk and is taken for English until "Marta schläft." follows. The whole talk is weighed as one, by the same rule as one saying is. An earlier saying that was
+//     never in doubt and now is gets its startle then (`again`: the saying that brought it up), with the weights its own words gave it.
 // `met`: how likely each language was before the saying's first word, so that what the words themselves said can be told from what was expected.
 // `ends`: how likely each language is after the saying's last word (2026-12-29). The next saying starts from all of it, not from the likeliest alone: "Anna met Karl." is as good
 // Dutch as English, and a talk that began there was held to be Dutch. SHE IS STARTLED ONLY OUT OF WHAT SHE HELD: with no language over half, the next words settle it and nothing is broken.
@@ -21,8 +24,9 @@ export const INSIDE = Object.freeze({ open: 461, elsewhere: 1835 });
 export const HELD = 0.5; // she is reading a language when it has more weight than all the others together
 
 export const SETTLED = 0.95; // as sure as Penelope asks to be before she calls (language-held.mjs)
+export const RUNNING = 0.05; // what is left over when another is settled: with that much a language is in the running
 export const WORDLESS = 20; // DECLARED: bits, a million to one. Of 2100 ordinary sentences in 14 languages 6 or fewer cost so much; the ciphers and junk tried cost 38 to 265
-export const KINDS = Object.freeze({ "khora.startle": "SIG·Figure", "khora.language_heard": "SIG·Ground" });
+export const KINDS = Object.freeze({ "khora.startle": "SIG·Figure", "khora.language_heard": "SIG·Ground", "khora.weighed_again": "SIG·Figure" });
 
 const sum = (a) => a.reduce((x, y) => x + y, 0), top = (a) => a.indexOf(Math.max(...a)), norm = (a) => { const s = sum(a); return a.map((x) => x / s); };
 
@@ -102,6 +106,16 @@ export function startlesOf({ languages, words }, { expected = null, change, used
   return { before: languages[opening], ends_in: ends[0].language, ends, met, startles, price };
 }
 
+/** weighedAgain(sayings, { expected, change, used, heardWords, inside }) → for each saying, [{ language, weight }], likeliest first: the talk so far weighed as one, what came after a saying bearing on it as much as what
+ *  came before. sayings: [{ languages, words }] in the order said, all with the same languages; the rest as startlesOf takes it, for the first of them */
+export function weighedAgain(sayings, { expected = null, change, used = [], heardWords = 0, inside = 0 }) {
+  const languages = sayings[0]?.languages ?? []; if (!languages.length) return [];
+  const K = languages.length, known = languages.map((l) => (expected ?? []).find((x) => x.language === l)?.weight ?? 0), rest = Math.max(0, 1 - sum(known)) / K, p = norm(known.map((x) => x + rest)), to = nextOne(languages, used);
+  const within = (w) => (1 + inside) / ((w.opens ? INSIDE.open : INSIDE.elsewhere) + heardWords), all = sayings.flatMap((s) => s.words.map((w, i) => ({ lp: w.lp, cost: i ? within(w) : change }))); if (!all.length) return sayings.map(() => []);
+  const G = posteriors(all.map((w) => w.lp), { stays: p.map((x) => x * (1 - change)), comes: to.map((x) => x * change) }, all.map((w) => w.cost), to); let n = 0;
+  return sayings.map((s) => { if (!s.words.length) return []; const a = n; n += s.words.length; const w = G.passage(a, n - 1); return languages.map((language, i) => ({ language, weight: +w[i].toFixed(4) })).sort((x, y) => y.weight - x.weight || x.language.localeCompare(y.language)); });
+}
+
 /** wordless(text, weights, price) → whether the saying's words cost over WORDLESS bits more than its symbols, each by how often it has come so far; what stands in no word is priced as a symbol.
  *  price: what the words are worth stretch by stretch (startlesOf), so that a saying in several languages, one after another, is not taken for no language's */
 export function wordless(text, { languages, words }, price = -Infinity) {
@@ -125,5 +139,20 @@ export function startleSaying({ P, h, saying }) {
   const fresh = r.startles.filter((x) => !x.back && !x.unsettled), inside = fresh.filter((x) => x.at[0] > (weights.words[0]?.at[0] ?? 0)).length;
   r.startles.forEach((x, i) => P.weave(h, { cell: KINDS["khora.startle"], kind: "khora.startle", addr: `startle:${saying}:${i}`, of: [saying, heard.id], body: { saying, source, who: s.body.who ?? null, ...x, text: s.body.text.slice(x.at[0], x.at[1]) } }));
   P.weave(h, { cell: KINDS["khora.language_heard"], kind: "khora.language_heard", addr: `language_heard:${saying}`, of: [saying, heard.id], body: { saying, source, before: r.before, ends_in: r.ends_in, ends: r.ends, ...(r.met ? { met: r.met } : {}), change: +change.toFixed(5), words: weights.words.length, startles: fresh.length, ...(inside ? { inside } : {}), ...(wordless(s.body.text, weights, r.price) ? { no_words: true } : {}) } });
+  againOnLog({ P, h, saying, source, weights: { ...weights, words: opensAt(s.body.text, weights.words) }, before, change, local, all });
   return fresh.length;
+}
+
+/** what the sayings before this one may be in, now that it was heard: written only where a language comes into the running that was not */
+function againOnLog({ P, h, saying, source, weights, before, change, local, all }) {
+  const said = (id) => all.find((x) => x.id === id), read = (id) => { const w = all.find((x) => x.kind === "panini.word_weights" && x.body.saying === id), b = w && P.getBlob(h, w.body.weights); if (!b) return null; const v = JSON.parse(b.toString("utf8")); return { ...v, words: opensAt(said(id).body.text, v.words) }; }, same = weights.languages.join(" ");
+  const past = before.map((e) => ({ e, w: read(e.body.saying) })).filter((x) => x.w?.words.length && x.w.languages.join(" ") === same); if (!past.length || !weights.words.length) return; // read by another set of languages: not weighed with these
+  const each = weighedAgain([...past.map((x) => x.w), weights], { expected: local[0] ?? null, change, used: local });
+  past.forEach(({ e }, i) => {
+    const mine = all.filter((x) => x.kind === "khora.startle" && x.body.saying === e.body.saying && !x.body.back); if (mine.length > 1) return; // it holds more than one passage: which of them the talk bears on is not told here
+    const was = mine[0]?.body.to ?? e.body.ends ?? [], last = all.findLast((x) => x.kind === "khora.weighed_again" && x.body.startle === mine[0]?.id)?.body.to ?? [], had = (l) => [was, last].some((v) => (v.find((x) => x.language === l)?.weight ?? 0) >= RUNNING);
+    if (!was.length || !each[i].some((x) => x.weight >= RUNNING && !had(x.language))) return;
+    const s = said(e.body.saying), startle = mine[0] ?? P.weave(h, { cell: KINDS["khora.startle"], kind: "khora.startle", addr: `startle:${s.id}:again`, of: [s.id, saying], body: { saying: s.id, source, who: s.body.who ?? null, at: [0, s.body.text.length], from: was[0].language, to: was, surely: +(1 - was[0].weight).toFixed(4), back: false, unsettled: true, again: saying, text: s.body.text } });
+    P.weave(h, { cell: KINDS["khora.weighed_again"], kind: "khora.weighed_again", addr: `weighed_again:${startle.id}:${saying}`, of: [startle.id, saying], body: { saying, startle: startle.id, to: each[i].filter((x) => x.weight > 0) } });
+  });
 }
