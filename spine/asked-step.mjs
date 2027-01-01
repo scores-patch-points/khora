@@ -25,7 +25,7 @@ const said = (e) => String(e?.message ?? e).slice(0, 200);
 const tight = (x, pack) => { const b = Buffer.from(JSON.stringify(x)); return pack ? brotliCompressSync(b, { params: { [Z.BROTLI_PARAM_QUALITY]: 9, [Z.BROTLI_PARAM_SIZE_HINT]: b.length } }) : b; }, loose = (b, pack) => { if (pack != null && pack !== "br") throw new Error(`no such way of packing: ${pack}`); return JSON.parse((pack ? brotliDecompressSync(b) : b).toString("utf8")); };
 /** openStep({ P, dir }) → { answerAll() → how many were answered } */
 export function openStep({ P, dir }) {
-  const h = P.open(LOG, { dir, writer: "khora", members: false }), done = new Set(), base = path.resolve(dir);
+  const h = P.open(LOG, { dir, writer: "khora", members: false, only: (k) => k === ANSWER || k.endsWith(ASKS) /* of the log, what is asked and answered here, and no more */ }), done = new Set(), base = path.resolve(dir);
   if (!P.hasKind(h, ANSWER)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${ANSWER}`, body: { name: ANSWER, cell: CELL } });
   async function take({ within = null, asks, pack }) {
     const to = within ? path.resolve(base, String(within)) : base; if (to !== base && !to.startsWith(base + path.sep)) throw new Error("the folder named leads out of this log");
