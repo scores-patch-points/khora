@@ -132,22 +132,25 @@ export function startleSaying({ P, h, saying }) {
   const bytes = P.getBlob(h, heard.body.weights); if (!bytes) throw new Error("the weights of this saying's words are not in the log");
   const weights = JSON.parse(bytes.toString("utf8")), source = s.body.source, before = all.filter((e) => e.kind === "khora.language_heard" && e.body.source === source && !e.body.no_words);
   const words = sum(before.map((e) => e.body.words)), changes = sum(before.map((e) => e.body.startles)), change = (PRIOR.changes + changes) / (PRIOR.words + words);
+  // BEFORE ANYTHING IS HEARD the device's language is one that may be used, not a talk under way (2027-01-01): it is expected as much as the language is expected to change, and the rest of the weight is every language's alike.
+  // It stood at the whole weight, so "Alba sang vor Ines." opened a talk as English at 0.84 though the reader read it as German, and what was reasoned under that heavier reading was said. The reader expects it so too (its likelyLanguage).
+  const device = heard.body.local ? [{ language: heard.body.local, weight: change }] : null;
   const local = heard.body.local ? [[{ language: heard.body.local, weight: 1 }]] : [], used = [...local, ...before.map((e) => e.body.ends ?? [{ language: e.body.ends_in, weight: 1 }])];
   const past = before.flatMap((e) => { const w = all.find((x) => x.kind === "panini.word_weights" && x.body.saying === e.body.saying), b = w && P.getBlob(h, w.body.weights); return b ? [{ words: JSON.parse(b.toString("utf8")).words, ends: e.body.ends ?? [{ language: e.body.ends_in, weight: 1 }] }] : []; });
-  const r = startlesOf(heardAgain({ ...weights, words: opensAt(s.body.text, weights.words) }, past), { heardWords: words, inside: sum(before.map((e) => e.body.inside ?? 0)), used, expected: before.length ? before.at(-1).body.ends ?? before.at(-1).body.ends_in : heard.body.local ?? null, change, heard: !!before.length });
+  const r = startlesOf(heardAgain({ ...weights, words: opensAt(s.body.text, weights.words) }, past), { heardWords: words, inside: sum(before.map((e) => e.body.inside ?? 0)), used, expected: before.length ? before.at(-1).body.ends ?? before.at(-1).body.ends_in : device, change, heard: !!before.length });
   for (const [name, cell] of Object.entries(KINDS)) if (!P.hasKind(h, name)) P.weave(h, { cell: "DEF·Figure", kind: "kind", addr: `kind:${name}`, body: { name, cell } });
   const fresh = r.startles.filter((x) => !x.back && !x.unsettled), inside = fresh.filter((x) => x.at[0] > (weights.words[0]?.at[0] ?? 0)).length;
   r.startles.forEach((x, i) => P.weave(h, { cell: KINDS["khora.startle"], kind: "khora.startle", addr: `startle:${saying}:${i}`, of: [saying, heard.id], body: { saying, source, who: s.body.who ?? null, ...x, text: s.body.text.slice(x.at[0], x.at[1]) } }));
   P.weave(h, { cell: KINDS["khora.language_heard"], kind: "khora.language_heard", addr: `language_heard:${saying}`, of: [saying, heard.id], body: { saying, source, before: r.before, ends_in: r.ends_in, ends: r.ends, ...(r.met ? { met: r.met } : {}), change: +change.toFixed(5), words: weights.words.length, startles: fresh.length, ...(inside ? { inside } : {}), ...(wordless(s.body.text, weights, r.price) ? { no_words: true } : {}) } });
-  againOnLog({ P, h, saying, source, weights: { ...weights, words: opensAt(s.body.text, weights.words) }, before, change, local, all });
+  againOnLog({ P, h, saying, source, weights: { ...weights, words: opensAt(s.body.text, weights.words) }, before, change, local, device, all });
   return fresh.length;
 }
 
 /** what the sayings before this one may be in, now that it was heard: written only where a language comes into the running that was not */
-function againOnLog({ P, h, saying, source, weights, before, change, local, all }) {
+function againOnLog({ P, h, saying, source, weights, before, change, local, device = null, all }) {
   const said = (id) => all.find((x) => x.id === id), read = (id) => { const w = all.find((x) => x.kind === "panini.word_weights" && x.body.saying === id), b = w && P.getBlob(h, w.body.weights); if (!b) return null; const v = JSON.parse(b.toString("utf8")); return { ...v, words: opensAt(said(id).body.text, v.words) }; }, same = weights.languages.join(" ");
   const past = before.map((e) => ({ e, w: read(e.body.saying) })).filter((x) => x.w?.words.length && x.w.languages.join(" ") === same); if (!past.length || !weights.words.length) return; // read by another set of languages: not weighed with these
-  const each = weighedAgain([...past.map((x) => x.w), weights], { expected: local[0] ?? null, change, used: local });
+  const each = weighedAgain([...past.map((x) => x.w), weights], { expected: device, change, used: local });
   past.forEach(({ e }, i) => {
     const mine = all.filter((x) => x.kind === "khora.startle" && x.body.saying === e.body.saying && !x.body.back); if (mine.length > 1) return; // it holds more than one passage: which of them the talk bears on is not told here
     const was = mine[0]?.body.to ?? e.body.ends ?? [], last = all.findLast((x) => x.kind === "khora.weighed_again" && x.body.startle === mine[0]?.id)?.body.to ?? [], had = (l) => [was, last].some((v) => (v.find((x) => x.language === l)?.weight ?? 0) >= RUNNING);
